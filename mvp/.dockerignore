@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+*.log
+*.pkl
+*.cbm
+data/
+.DS_Store
+tests/
+scripts/

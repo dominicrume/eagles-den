@@ -115,7 +115,7 @@ def _format_signal(signal: dict) -> str:
         f"{notes_line}"
         f"\n\n🏦 *Exchanges:* Binance · Bybit · MEXC"
         f"\n{'━' * 30}"
-        f"\n_Eagles Den — Your hedge fund analyst_"
+        f"\n_Eagles Den — AI-powered crypto & FX signals · Entry, SL, 3 TPs_"
     )
 
 
@@ -186,6 +186,72 @@ def send_telegram(chat_id: str, signal: dict) -> tuple[bool, str]:
 # ── CallMeBot (free WhatsApp, no Twilio needed) ───────────────────────────────
 
 CALLMEBOT_API_KEY = os.getenv("CALLMEBOT_API_KEY", "")
+
+# ── SMTP Email ─────────────────────────────────────────────────────────────────
+SMTP_HOST     = os.getenv("SMTP_HOST", "")
+SMTP_PORT     = int(os.getenv("SMTP_PORT", "465"))
+SMTP_USER     = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM     = os.getenv("SMTP_FROM", SMTP_USER)
+
+
+def send_email(to_email: str, signal: dict) -> tuple[bool, str]:
+    """
+    Send signal via SMTP email (SSL).
+    Required env: SMTP_HOST, SMTP_USER, SMTP_PASSWORD
+    Optional:     SMTP_PORT (default 465), SMTP_FROM
+    Works with Gmail (use App Password), Zoho, SendGrid SMTP, etc.
+    """
+    if not all([SMTP_HOST, SMTP_USER, SMTP_PASSWORD]):
+        return False, "SMTP credentials not configured (SMTP_HOST / SMTP_USER / SMTP_PASSWORD)"
+
+    import smtplib
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+
+    text_body = _format_signal(signal).replace("*", "").replace("_", "")
+    direction = signal.get("direction", "BUY").upper()
+    asset     = signal.get("asset", "")
+    emoji     = "🟢" if direction == "BUY" else "🔴"
+    conf      = signal.get("confidence", 0)
+
+    html_body = f"""
+    <html><body style="background:#04040d;color:#f0f0ff;font-family:Arial,sans-serif;padding:24px">
+    <div style="max-width:560px;margin:0 auto;background:#0d0d1e;border-radius:12px;padding:24px;border:1px solid #2a2a50">
+      <div style="text-align:center;margin-bottom:20px">
+        <span style="font-size:36px">🦅</span>
+        <h2 style="color:#d4a017;margin:8px 0">Eagles Den Signal</h2>
+        <p style="color:#9090b8;font-size:13px">AI-powered crypto & FX signals from a 5-model consensus</p>
+      </div>
+      <div style="background:#131326;border-radius:8px;padding:16px;margin-bottom:16px;border-left:4px solid {'#2ecc71' if direction=='BUY' else '#e74c3c'}">
+        <div style="font-size:22px;font-weight:800;color:{'#2ecc71' if direction=='BUY' else '#e74c3c'}">{emoji} {direction} — {asset}</div>
+        <div style="color:#d4a017;font-size:13px;margin-top:4px">Signal Confidence: {conf:.0f}%</div>
+      </div>
+      <pre style="background:#080814;border-radius:8px;padding:16px;font-size:13px;color:#c0c0e0;overflow:auto;white-space:pre-wrap">{text_body}</pre>
+      <div style="text-align:center;margin-top:20px;color:#5a5a80;font-size:11px">
+        Eagles Den · AI-powered crypto &amp; FX signals · Entry, SL, 3 TPs<br/>
+        <a href="http://localhost:8000/subscribe" style="color:#d4a017">Manage subscription</a>
+      </div>
+    </div>
+    </body></html>
+    """
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"{emoji} Eagles Den: {asset} {direction} Signal — {conf:.0f}% Confidence"
+    msg["From"]    = f"Eagles Den <{SMTP_FROM}>"
+    msg["To"]      = to_email
+    msg.attach(MIMEText(text_body, "plain"))
+    msg.attach(MIMEText(html_body, "html"))
+
+    try:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT) as server:
+            server.login(SMTP_USER, SMTP_PASSWORD)
+            server.sendmail(SMTP_FROM, [to_email], msg.as_string())
+        return True, ""
+    except smtplib.SMTPAuthenticationError:
+        return False, "SMTP authentication failed — check SMTP_USER / SMTP_PASSWORD"
+    except Exception as exc:
+        return False, str(exc)
 
 def send_callmebot(phone: str, signal: dict) -> tuple[bool, str]:
     """
@@ -403,11 +469,12 @@ def dispatch(contact: str, channel: str, signal: dict) -> tuple[bool, str]:
     if channel == "whatsapp":
         ok, err = send_whatsapp(contact, signal)
         if not ok and CALLMEBOT_API_KEY:
-            # Fallback to CallMeBot
             return send_callmebot(contact, signal)
         return ok, err
     if channel == "telegram":
         return send_telegram(contact, signal)
     if channel == "callmebot":
         return send_callmebot(contact, signal)
+    if channel == "email":
+        return send_email(contact, signal)
     return False, f"Unknown channel: {channel!r}"

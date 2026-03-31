@@ -651,15 +651,15 @@ async function runScan() {
   const minc = document.getElementById('sc-min').value || 60;
   const bc   = document.getElementById('sc-bc').checked;
 
-  document.getElementById('sc-loading').style.display = '';
-  document.getElementById('sc-out').style.display     = 'none';
-  document.getElementById('sc-err').style.display     = 'none';
+  document.getElementById('sc-loading').classList.remove('d-none');
+  document.getElementById('sc-out').classList.add('d-none');
+  document.getElementById('sc-err').classList.add('d-none');
   document.getElementById('sc-run').disabled          = true;
 
   try {
     const data = await api(`/analyze/${sym}?interval=${intv}&min_confidence=${minc}`);
     renderScan(data, sym, intv);
-    document.getElementById('sc-out').style.display = '';
+    document.getElementById('sc-out').classList.remove('d-none');
 
     // Auto-broadcast when signal fires
     if (bc && data.fired) {
@@ -681,9 +681,9 @@ async function runScan() {
   } catch(e) {
     const el = document.getElementById('sc-err');
     el.textContent = '⚠ ' + e.message;
-    el.style.display = '';
+    el.classList.remove('d-none');
   } finally {
-    document.getElementById('sc-loading').style.display = 'none';
+    document.getElementById('sc-loading').classList.add('d-none');
     document.getElementById('sc-run').disabled = false;
   }
 }
@@ -726,7 +726,7 @@ function renderScan(data, sym, intv) {
 
   const lvl = document.getElementById('sc-levels');
   if (fired && sig.entry_price) {
-    lvl.style.display = '';
+    lvl.classList.remove('d-none');
     document.getElementById('lv-e').textContent  = fmt(sig.entry_price,4);
     document.getElementById('lv-sl').textContent = fmt(sig.stop_loss,4);
     document.getElementById('lv-t1').textContent = fmt(sig.take_profit_1,4);
@@ -735,7 +735,7 @@ function renderScan(data, sym, intv) {
     document.getElementById('lv-rr').textContent = (sig.risk_reward||'—') + ':1';
     document.getElementById('lv-atr').textContent = fmt(sig.atr,4);
   } else {
-    lvl.style.display = 'none';
+    lvl.classList.add('d-none');
   }
   document.getElementById('sc-reason').textContent = data.reason ? '⚠ ' + data.reason : '';
 
@@ -777,9 +777,9 @@ async function runLLM() {
   const intv = document.getElementById('llm-int').value;
   const bc   = document.getElementById('llm-bc').checked;
 
-  document.getElementById('llm-loading').style.display = '';
-  document.getElementById('llm-out').style.display     = 'none';
-  document.getElementById('llm-err').style.display     = 'none';
+  document.getElementById('llm-loading').classList.remove('d-none');
+  document.getElementById('llm-out').classList.add('d-none');
+  document.getElementById('llm-err').classList.add('d-none');
   document.getElementById('llm-run').disabled          = true;
 
   try {
@@ -801,13 +801,13 @@ async function runLLM() {
     }
 
     renderLLM(data, sym, intv);
-    document.getElementById('llm-out').style.display = '';
+    document.getElementById('llm-out').classList.remove('d-none');
   } catch(e) {
     const el = document.getElementById('llm-err');
     el.textContent = '⚠ ' + e.message;
-    el.style.display = '';
+    el.classList.remove('d-none');
   } finally {
-    document.getElementById('llm-loading').style.display = 'none';
+    document.getElementById('llm-loading').classList.add('d-none');
     document.getElementById('llm-run').disabled = false;
   }
 }
@@ -941,7 +941,7 @@ document.getElementById('sig-form').addEventListener('submit', async e => {
     const res = await api('/broadcast/signal',{method:'POST',body:JSON.stringify(body)});
     toast(`✅ Signal #${res.signal_id} queued for ${res.queued_for} subscriber(s)`,'ok');
     e.target.reset();
-    document.getElementById('prob-card').style.display='none';
+    document.getElementById('prob-card').classList.add('d-none');
   } catch(e){ toast('Error: '+e.message,'err'); }
   finally { btn.disabled = false; }
 });
@@ -970,7 +970,7 @@ async function previewAI() {
     if (res.win_prob===null){
       document.getElementById('prob-val').textContent = 'No data';
       document.getElementById('prob-fill').style.width = '40%';
-      document.getElementById('prob-card').style.display='';
+      document.getElementById('prob-card').classList.remove('d-none');
       toast('AI model not yet trained — needs 10+ resolved trades. Showing default.','err');
       return;
     }
@@ -979,7 +979,7 @@ async function previewAI() {
     const fill = document.getElementById('prob-fill');
     fill.style.width = p+'%';
     fill.style.background = p>=60?'var(--green)':p>=40?'var(--amber)':'var(--red)';
-    document.getElementById('prob-card').style.display='';
+    document.getElementById('prob-card').classList.remove('d-none');
   } catch(e){ toast('AI preview: '+e.message,'err'); }
 }
 

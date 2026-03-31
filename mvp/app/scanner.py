@@ -33,10 +33,14 @@ CRYPTO_WATCHLIST = [
 TIMEFRAMES = ["1h", "4h"]          # scan both timeframes for each pair
 
 SCAN_INTERVAL_MINUTES = 15         # run scanner every 15 min
-TECH_THRESHOLD        = 20.0       # min tech confidence to proceed to LLM (MAX_POSSIBLE=115; 20%+ = directional)
-BULL_BEAR_RATIO       = 1.6        # winner_score / loser_score must be >= this (1.6x dominance)
-COMBINED_THRESHOLD    = 60.0       # min LLM confidence to broadcast (LLM 0-100 scale)
-COOLDOWN_MINUTES      = 90         # same pair can't fire within this window
+TECH_THRESHOLD        = 22.0       # min tech confidence to proceed to LLM
+BULL_BEAR_RATIO       = 1.8        # winner/loser score dominance required (raised from 1.6)
+COMBINED_THRESHOLD    = 68.0       # min combined confidence to broadcast (raised from 60)
+LLM_AGREEMENT_MIN     = 60        # % of active LLMs that must agree (e.g. 3/5 = 60%)
+RSI_OVERBOUGHT        = 72        # don't BUY when RSI above this (avoid chasing tops)
+RSI_OVERSOLD          = 28        # don't SELL when RSI below this (avoid shorting bottoms)
+MIN_WIN_PROB          = 0.52       # ML model must predict >52% win probability
+COOLDOWN_MINUTES      = 120        # same pair can't fire within this window (raised from 90)
 
 # In-memory cooldown tracker: {pair_tf: last_fire_utc}
 _last_fired: dict[str, datetime] = {}
@@ -154,12 +158,24 @@ def scan_once(run_llm: bool = True) -> list[dict]:
             bull_score = float(analysis.get("bull_score") or 0)
             bear_score = float(analysis.get("bear_score") or 0)
 
-            # Filter: must have direction AND minimum confidence AND directional dominance
-            loser = min(bull_score, bear_score)
+            # Filter 1: direction + minimum confidence + directional dominance
+            loser  = min(bull_score, bear_score)
             winner = max(bull_score, bear_score)
-            ratio = (winner / loser) if loser > 0 else winner
+            ratio  = (winner / loser) if loser > 0 else winner
             if tech_dir == "HOLD" or tech_conf < TECH_THRESHOLD or ratio < BULL_BEAR_RATIO:
                 continue
+
+            # Filter 2: RSI sanity — don't chase overbought BUYs or oversold SELLs
+            indicators = analysis.get("indicators_snapshot", {})
+            rsi = indicators.get("rsi")
+            if rsi is not None:
+                rsi = float(rsi)
+                if tech_dir == "BUY" and rsi > RSI_OVERBOUGHT:
+                    logger.debug(f"[scanner] {symbol}/{interval} BUY blocked — RSI={rsi:.1f} overbought")
+                    continue
+                if tech_dir == "SELL" and rsi < RSI_OVERSOLD:
+                    logger.debug(f"[scanner] {symbol}/{interval} SELL blocked — RSI={rsi:.1f} oversold")
+                    continue
 
             # ── Step 2: LLM consensus (optional) ──────────────────────────────
             combined_conf = tech_conf
@@ -174,7 +190,12 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                     llm_dir    = consensus.get("verdict", "HOLD")
                     active_llm = int(consensus.get("active_models") or 0)
 
-                    if llm_dir == tech_dir:
+                    # Filter 3: LLM agreement gate — require majority agreement
+                    agreement = float(consensus.get("agreement") or 0)
+                    if agreement < LLM_AGREEMENT_MIN and active_llm >= 2:
+                        logger.debug(f"[scanner] {symbol}/{interval} blocked — LLM agreement {agreement:.0f}% < {LLM_AGREEMENT_MIN}%")
+                        combined_conf = 0  # will be filtered below
+                    elif llm_dir == tech_dir:
                         # Aligned: LLM drives confidence (it's on 0-100 scale already)
                         combined_conf = round(llm_conf * 0.7 + tech_conf * 0.3, 1)
                         combined_dir  = tech_dir
@@ -183,8 +204,8 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                         combined_conf = round(tech_conf * 0.6, 1)
                         combined_dir  = tech_dir
                     else:
-                        # Conflict — take stronger side with penalty
-                        combined_conf = round(max(llm_conf, tech_conf) * 0.55, 1)
+                        # Conflict — take stronger side with heavy penalty
+                        combined_conf = round(max(llm_conf, tech_conf) * 0.45, 1)
                         combined_dir  = tech_dir if tech_conf >= llm_conf else llm_dir
                 except Exception as exc:
                     logger.warning(f"[scanner] LLM fail {symbol}/{interval}: {exc}")
@@ -202,7 +223,7 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                 symbol, interval, tech, llm_result, combined_dir, combined_conf
             )
 
-            # ML win probability
+            # Filter 4: ML win probability gate
             win_prob = None
             try:
                 win_prob = predict_win_prob(
@@ -212,8 +233,11 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                     stop_loss=payload["stop_loss"],
                     confidence=combined_conf,
                 )
+                if win_prob is not None and win_prob < MIN_WIN_PROB:
+                    logger.debug(f"[scanner] {symbol}/{interval} blocked — ML win_prob={win_prob:.2f} < {MIN_WIN_PROB}")
+                    continue
             except Exception:
-                pass
+                pass  # ML model not trained yet — skip gate
 
             # Persist signal
             try:
@@ -235,8 +259,28 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                 queue_signal_for_all_subscribers(sig_id)
                 _mark_fired(symbol, interval)
 
+                # Auto-start trade monitoring for this signal
+                try:
+                    from .trade_monitor import start_monitoring
+                    start_monitoring(
+                        signal_id=sig_id,
+                        symbol=symbol,
+                        direction=combined_dir,
+                        entry_price=payload["entry_price"],
+                        tp1=payload["take_profit_1"],
+                        tp2=payload["take_profit_2"],
+                        tp3=payload["take_profit_3"],
+                        sl=payload["stop_loss"],
+                    )
+                    logger.info(f"[scanner] Trade monitor started for sig_id={sig_id}")
+                except Exception as me:
+                    logger.warning(f"[scanner] Monitor start failed: {me}")
+
                 logger.info(
-                    f"[scanner] SIGNAL FIRED: {symbol}/{interval} "
+                    f"[scanner] ✅ SIGNAL FIRED: {symbol}/{interval} "
+                    f"{combined_dir} conf={combined_conf:.1f}% sig_id={sig_id} "
+                    f"win_prob={win_prob:.0%}" if win_prob else
+                    f"[scanner] ✅ SIGNAL FIRED: {symbol}/{interval} "
                     f"{combined_dir} conf={combined_conf:.1f}% sig_id={sig_id}"
                 )
                 payload["signal_id"] = sig_id

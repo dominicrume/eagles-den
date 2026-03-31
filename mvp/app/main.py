@@ -31,7 +31,10 @@ from .signal_dispatch import (
     queue_signal_for_all_subscribers, get_pending_deliveries,
     mark_delivery_sent, mark_delivery_failed, get_delivery_stats,
 )
-from .notifiers import dispatch, get_telegram_updates, send_welcome, send_renewal_reminder
+from .notifiers import dispatch, get_telegram_updates, send_welcome, send_renewal_reminder, send_email
+from .trade_monitor import (
+    start_monitoring, list_active_trades, list_all_trades, check_trades,
+)
 from .payments import (
     initialize_transaction, verify_transaction,
     verify_webhook_signature, parse_webhook_payload, compute_expiry, PLANS,
@@ -76,6 +79,18 @@ async def _process_delivery_queue():
             mark_delivery_sent(job["id"])
         else:
             mark_delivery_failed(job["id"], err)
+
+
+def _run_trade_monitor():
+    """Background job: check active trades against live prices, fire alerts."""
+    import logging
+    log = logging.getLogger("baye.monitor")
+    try:
+        events = check_trades()
+        if events:
+            log.info(f"[trade-monitor] {len(events)} alert(s) fired: {[e['event'] for e in events]}")
+    except Exception as exc:
+        log.error(f"[trade-monitor] Error: {exc}")
 
 
 def _send_renewal_reminders():
@@ -153,6 +168,11 @@ async def lifespan(app: FastAPI):
         )
         # Renewal reminder — daily at 09:00 UTC
         scheduler.add_job(_send_renewal_reminders, "cron", hour=9, minute=0, id="renewal_reminders")
+        # Trade monitor — every 2 minutes
+        scheduler.add_job(
+            _run_trade_monitor, "interval", minutes=2,
+            id="trade_monitor", max_instances=1, misfire_grace_time=60,
+        )
         scheduler.start()
         import logging
         logging.getLogger("baye.scanner").setLevel(logging.INFO)
@@ -924,3 +944,54 @@ async def paystack_webhook(request: Request):
             send_welcome(phone, "whatsapp", name, label, expires_at)
 
     return JSONResponse(content={"status": True})
+
+
+# ── Trade Monitor ──────────────────────────────────────────────────────────────
+
+@app.get("/monitor/trades")
+def get_monitored_trades(active_only: bool = False):
+    """List all trades being monitored (or only active ones)."""
+    trades = list_active_trades() if active_only else list_all_trades()
+    return JSONResponse(content=trades)
+
+
+@app.post("/monitor/trades")
+def add_monitored_trade(body: dict = Body(...)):
+    """Manually register a signal for trade monitoring."""
+    monitor_id = start_monitoring(
+        signal_id=body.get("signal_id", 0),
+        symbol=body["symbol"],
+        direction=body["direction"],
+        entry_price=float(body["entry_price"]),
+        tp1=body.get("tp1") and float(body["tp1"]),
+        tp2=body.get("tp2") and float(body["tp2"]),
+        tp3=body.get("tp3") and float(body["tp3"]),
+        sl=float(body["sl"]),
+    )
+    return JSONResponse(content={"monitor_id": monitor_id})
+
+
+@app.post("/monitor/check-now")
+def trigger_trade_check():
+    """Manually trigger one trade monitor check cycle."""
+    events = check_trades()
+    return JSONResponse(content={"events": events, "count": len(events)})
+
+
+# ── Email subscriber add ───────────────────────────────────────────────────────
+
+@app.post("/broadcast/subscribers/email")
+def add_email_subscriber(body: dict = Body(...)):
+    """Add an email subscriber directly."""
+    sub_id = add_subscriber(
+        contact=body["email"],
+        channel="email",
+        tier=body.get("tier", "FREE"),
+        name=body.get("name"),
+        phone=body.get("phone"),
+        telegram_id=body.get("telegram_id"),
+        expires_at=body.get("expires_at"),
+        payment_status=body.get("payment_status", "FREE"),
+        notes=body.get("notes"),
+    )
+    return JSONResponse(content={"subscriber_id": sub_id, "channel": "email"})

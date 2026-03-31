@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \":*)",
+      "Bash(python -m py_compile app/indicators/__init__.py app/indicators/smc.py app/indicators/fibonacci.py app/indicators/price_action.py app/data_providers/yfinance_provider.py app/engine.py app/sizing.py app/storage.py app/main.py)",
+      "Bash(python -m pytest tests/ -x -q --tb=short)",
+      "Bash(python -c \":*)",
+      "Bash(python3 -c \"import pandas\")",
+      "Read(//opt/miniconda3/envs/**)",
+      "Bash(/opt/miniconda3/bin/pip show:*)",
+      "Bash(/opt/miniconda3/bin/python -c \"import pandas; print\\(''''pandas'''', pandas.__version__\\)\")",
+      "Read(//opt/miniconda3/**)",
+      "Read(//opt/**)",
+      "Bash(python -m pytest tests/ -q --tb=short)",
+      "Bash(python -m pytest tests/test_auth.py::TestSignalEndpoints -q --tb=long)",
+      "Bash(python -c \"from app.main import app; print\\(''App imported OK''\\)\")"
+    ]
+  }
+}

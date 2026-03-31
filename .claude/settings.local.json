@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x \"/Users/user/baye fx ai/mvp/start.sh\")",
+      "Bash(source .venv/bin/activate)",
+      "Bash(pip install:*)",
+      "Bash(pytest tests/ -q --tb=short)",
+      "Bash(python3 -c \":*)",
+      "Bash(curl -s -X DELETE \"http://localhost:8000/broadcast/subscribers/3?hard=true\")",
+      "Bash(python3 -c \"import sys,json; print\\(json.load\\(sys.stdin\\)\\)\")",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(curl -s http://localhost:8000/broadcast/subscribers/stats)",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s -X POST \"http://localhost:8000/scanner/run?run_llm=false\")",
+      "Bash(curl -s http://localhost:8000/llm/analyze/BTCUSDT)",
+      "Bash(/opt/miniconda3/bin/python3.13 -c \":*)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/dashboard)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/static/dashboard.css)",
+      "Bash(chmod +x \"/Users/user/baye fx ai/mvp/deploy-gcp.sh\")"
+    ]
+  }
+}

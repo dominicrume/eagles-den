@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Eagles Den — Join the Signal Group</title>
+<title>Eagles Den — AI-Powered Crypto &amp; FX Signals</title>
 <style>
 :root{
   --bg:#04040d;--s1:#080814;--s2:#0d0d1e;--s3:#131326;
@@ -68,6 +68,9 @@ input::placeholder{color:var(--muted)}
 .pay-btn:disabled{opacity:.45;cursor:default;transform:none}
 .pay-note{text-align:center;font-size:11px;color:var(--muted);margin-top:12px}
 .pay-note a{color:var(--sub)}
+.success-cta{margin-top:32px}
+.success-cta a{color:var(--gold2);font-weight:700;text-decoration:none}
+footer a.footer-link{color:var(--sub)}
 
 /* ── Success / error states ── */
 #success-screen{display:none;text-align:center;padding:48px 24px}
@@ -213,7 +216,7 @@ footer strong{color:var(--sub)}
       </button>
     </form>
     <div class="pay-note">
-      Secured by <a href="https://paystack.com" target="_blank">Paystack</a> · Cancel anytime ·
+      Secured by <a href="https://paystack.com" target="_blank" rel="noopener noreferrer">Paystack</a> · Cancel anytime ·
       Signals start immediately after payment
     </div>
   </div>
@@ -224,8 +227,8 @@ footer strong{color:var(--sub)}
   <div class="big">🦅</div>
   <h2>Welcome to Eagles Den!</h2>
   <p id="success-msg">Your subscription is active. Check your Telegram for a welcome message — your first signal is on the way.</p>
-  <div style="margin-top:32px">
-    <a href="/dashboard" style="color:var(--gold2);font-weight:700;text-decoration:none">→ Open Signal Dashboard</a>
+  <div class="success-cta">
+    <a href="/dashboard" class="success-cta">→ Open Signal Dashboard</a>
   </div>
 </div>
 
@@ -256,7 +259,7 @@ footer strong{color:var(--sub)}
 
 <footer>
   <strong>Eagles Den</strong> · AI-Powered Signal Intelligence ·
-  <a href="/dashboard" style="color:var(--sub)">Admin Dashboard</a>
+  <a href="/dashboard" class="footer-link">Admin Dashboard</a>
 </footer>
 
 <script>
