@@ -31,6 +31,29 @@ TICKER_MAP: dict[str, str] = {
     "BTCUSD": "BTC-USD",
     "ETHUSD": "ETH-USD",
     "SOLUSD": "SOL-USD",
+
+    # ── Metals (CME Futures) ──────────────────────────────────────────
+    "XAUUSD": "GC=F",
+    "XAGUSD": "SI=F",
+    "GOLD":   "GC=F",
+    "OIL":    "CL=F",
+    "BRENT":  "BZ=F",
+
+    # ── US Stocks ─────────────────────────────────────────────────────
+    "AAPL":   "AAPL",
+    "TSLA":   "TSLA",
+    "NVDA":   "NVDA",
+    "MSFT":   "MSFT",
+    "AMZN":   "AMZN",
+    "GOOGL":  "GOOGL",
+    "META":   "META",
+    "SPY":    "SPY",
+
+    # ── Indices ───────────────────────────────────────────────────────
+    "SP500":  "^GSPC",
+    "NASDAQ": "^IXIC",
+    "DXY":    "DX-Y.NYB",
+    "VIX":    "^VIX",
 }
 
 # Instruments that use percentage-based sizing (no pips)
@@ -114,7 +137,6 @@ class YFinanceProvider:
                 interval=yf_interval,
                 auto_adjust=True,
                 progress=False,
-                show_errors=False,
             )
         except Exception as exc:
             logger.error("yfinance download error for %s: %s", symbol, exc)

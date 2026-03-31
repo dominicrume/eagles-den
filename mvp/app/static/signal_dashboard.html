@@ -147,6 +147,7 @@
     <div class="nav-sec">Contacts</div>
     <a class="nav-item" onclick="nav('subscribers',this)">👥 Subscribers</a>
     <div class="nav-sec">Intelligence</div>
+    <a class="nav-item" onclick="nav('markets',this)">🌍 Markets</a>
     <a class="nav-item" onclick="nav('auto',this)">🚀 Auto Scanner</a>
     <a class="nav-item" onclick="nav('ml',this)">🤖 AI Model</a>
   </nav>
@@ -211,13 +212,13 @@
             <div class="bar-blk">
               <div class="bar-num bull-c" id="sc-bull">0</div>
               <div class="bar-lbl">BULL SCORE</div>
-              <div class="bar"><div class="bar-fill bull-fill" id="sc-bull-bar" style="width:0%"></div></div>
+              <div class="bar"><div class="bar-fill bull-fill bar-fill-0" id="sc-bull-bar"></div></div>
             </div>
             <div class="vs-sep">vs</div>
             <div class="bar-blk">
               <div class="bar-num bear-c" id="sc-bear">0</div>
               <div class="bar-lbl">BEAR SCORE</div>
-              <div class="bar"><div class="bar-fill bear-fill" id="sc-bear-bar" style="width:0%"></div></div>
+              <div class="bar"><div class="bar-fill bear-fill bar-fill-0" id="sc-bear-bar"></div></div>
             </div>
           </div>
 
@@ -344,7 +345,7 @@
         <div class="prob-row">
           <div class="prob-val" id="prob-val">—</div>
           <div class="prob-bar-wrap">
-            <div class="bar"><div class="bar-fill bull-fill" id="prob-fill" style="width:0%"></div></div>
+            <div class="bar"><div class="bar-fill bull-fill bar-fill-0" id="prob-fill"></div></div>
             <div class="prob-hint">Based on historical signal outcomes (needs 10+ resolved trades)</div>
           </div>
         </div>
@@ -409,7 +410,7 @@
           3. Done! Signals will arrive on Telegram instantly.
         </p>
         <div class="btn-row">
-          <button class="btn p" onclick="detectTelegram()">🔍 Detect My Chat ID</button>
+          <button type="button" class="btn p" onclick="detectTelegram()">🔍 Detect My Chat ID</button>
           <a href="https://t.me/RumedominicBot" target="_blank" rel="noopener noreferrer" class="btn gh">Open @RumedominicBot ↗</a>
         </div>
         <div id="tg-detect-result" class="d-none tg-result"></div>
@@ -491,9 +492,9 @@
               <option value="PRO">PRO</option>
               <option value="VIP">VIP</option>
             </select>
-            <button class="btn gh sm" onclick="runExpireCheck()">⏰ Check Expiry</button>
+            <button type="button" class="btn gh sm" onclick="runExpireCheck()">⏰ Check Expiry</button>
             <a href="/broadcast/subscribers/export" class="btn gh sm" download>⬇️ Export CSV</a>
-            <button class="btn gh sm" onclick="loadSubs()">↻ Refresh</button>
+            <button type="button" class="btn gh sm" onclick="loadSubs()">↻ Refresh</button>
           </div>
         </div>
         <div class="tbl-wrap">
@@ -532,8 +533,8 @@
             <p class="hint-text m-0">Force run one full scan cycle now (all 20 pairs + LLM). Takes ~2 min.</p>
           </div>
           <div class="scan-btn-pair">
-            <button class="btn p" onclick="triggerScan(true)">🧠 Full Scan (with LLM)</button>
-            <button class="btn" onclick="triggerScan(false)">⚡ Quick Scan (tech only)</button>
+            <button type="button" class="btn p" onclick="triggerScan(true)">🧠 Full Scan (with LLM)</button>
+            <button type="button" class="btn" onclick="triggerScan(false)">⚡ Quick Scan (tech only)</button>
           </div>
         </div>
         <div id="auto-scan-result" class="d-none scan-result"></div>
@@ -545,7 +546,36 @@
         <div id="auto-watchlist" class="watchlist-grid">
           <div class="hint-text">Loading…</div>
         </div>
-        <button class="btn btn-mt" onclick="loadAutoStatus()">🔄 Refresh</button>
+        <button type="button" class="btn btn-mt" onclick="loadAutoStatus()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- ══ MARKETS ══ -->
+    <div id="page-markets" class="page">
+      <h1>🌍 Markets</h1>
+      <p class="sub">Full multi-asset coverage — crypto, forex, stocks, commodities &amp; indices. All flow through the same 9-indicator + LLM signal pipeline.</p>
+
+      <div class="row">
+        <div class="stat"><div class="stat-label">Total Assets</div><div class="stat-val stat-val-md" id="mkt-total">—</div></div>
+        <div class="stat"><div class="stat-label">Crypto</div><div class="stat-val ac-crypto" id="mkt-crypto">—</div></div>
+        <div class="stat"><div class="stat-label">Forex</div><div class="stat-val ac-forex" id="mkt-forex">—</div></div>
+        <div class="stat"><div class="stat-label">Stocks</div><div class="stat-val ac-stock" id="mkt-stock">—</div></div>
+        <div class="stat"><div class="stat-label">Commodities</div><div class="stat-val ac-commodity" id="mkt-commodity">—</div></div>
+        <div class="stat"><div class="stat-label">Indices</div><div class="stat-val ac-index" id="mkt-index">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Multi-Asset Scan</div>
+        <div class="scan-btn-pair">
+          <button type="button" class="btn p" onclick="triggerMultiScan(true)">🌍 Full Scan All Assets (LLM)</button>
+          <button type="button" class="btn" onclick="triggerMultiScan(false)">⚡ Quick Scan (tech only)</button>
+        </div>
+        <p class="card-hint">Scans all asset classes sequentially. Crypto uses Binance data; Forex/Stocks/Commodities/Indices use yfinance. Firecrawl sentiment applies a ±5pt confidence adjustment.</p>
+        <div id="multi-scan-result" class="d-none scan-result"></div>
+      </div>
+
+      <div id="markets-list">
+        <div class="hint-text">Loading asset registry…</div>
       </div>
     </div>
 
@@ -568,21 +598,21 @@
       <div class="card">
         <div class="card-title">Learning Progress</div>
         <div id="ml-progress-wrap">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <div class="ml-prog-header">
             <span class="label-sm" id="ml-prog-label">Loading…</span>
             <span class="label-sm" id="ml-last-trained">—</span>
           </div>
-          <div style="background:#1a1a2e;border-radius:6px;height:12px;overflow:hidden">
-            <div id="ml-prog-bar" style="height:100%;background:linear-gradient(90deg,#7b2ff7,#00e5ff);border-radius:6px;width:0%;transition:width .5s"></div>
+          <div class="ml-prog-track">
+            <div id="ml-prog-bar" class="ml-prog-bar-inner"></div>
           </div>
-          <p class="card-hint" id="ml-prog-hint" style="margin-top:8px">—</p>
+          <p class="card-hint mt-8" id="ml-prog-hint">—</p>
         </div>
       </div>
 
       <!-- Actions -->
       <div class="card">
         <div class="card-title">Actions</div>
-        <div class="row" style="gap:10px;flex-wrap:wrap">
+        <div class="btn-row-gap">
           <button type="button" class="btn p" onclick="seedAndTrain()">🌱 Seed &amp; Train from Signals</button>
           <button type="button" class="btn p" onclick="retrain()">🔄 Retrain Now</button>
         </div>
@@ -636,6 +666,7 @@ function nav(name, el) {
   if (name === 'ml')          loadML();
   if (name === 'llm')         loadLLMModels();
   if (name === 'auto')        loadAutoStatus();
+  if (name === 'markets')     loadMarkets();
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
@@ -1341,6 +1372,80 @@ async function recordOutcome() {
     toast(`Signal #${id} → ${val}. Retraining…`,'ok');
     setTimeout(loadML,1500);
   } catch(e){ toast('Error: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MARKETS
+// ═══════════════════════════════════════════════════════════════════
+const AC_CLASS = {
+  crypto: 'ac-crypto', forex: 'ac-forex', stock: 'ac-stock',
+  commodity: 'ac-commodity', index: 'ac-index'
+};
+const AC_LABELS = {
+  crypto: 'Crypto', forex: 'Forex', stock: 'Stock',
+  commodity: 'Commodity', index: 'Index'
+};
+
+async function loadMarkets() {
+  try {
+    const d = await api('/assets');
+    const assets = d.assets || [];
+
+    // KPI counters
+    const counts = {};
+    for (const a of assets) {
+      counts[a.asset_class] = (counts[a.asset_class] || 0) + 1;
+    }
+    document.getElementById('mkt-total').textContent   = assets.length;
+    document.getElementById('mkt-crypto').textContent   = counts.crypto    || 0;
+    document.getElementById('mkt-forex').textContent    = counts.forex     || 0;
+    document.getElementById('mkt-stock').textContent    = counts.stock     || 0;
+    document.getElementById('mkt-commodity').textContent= counts.commodity || 0;
+    document.getElementById('mkt-index').textContent    = counts.index     || 0;
+
+    // Group by class
+    const byClass = {};
+    for (const a of assets) {
+      (byClass[a.asset_class] = byClass[a.asset_class] || []).push(a);
+    }
+
+    const order = ['crypto', 'forex', 'stock', 'commodity', 'index'];
+    let html = '';
+    for (const cls of order) {
+      const list = byClass[cls];
+      if (!list || !list.length) continue;
+      html += `<div class="markets-section-title">${AC_LABELS[cls] || cls} (${list.length})</div>`;
+      html += `<div class="markets-grid">`;
+      for (const a of list) {
+        html += `<div class="market-card">
+          <div>
+            <div class="market-sym">${a.symbol}</div>
+            <div class="market-name">${a.display || ''}</div>
+            <div class="market-prov">${a.provider}</div>
+          </div>
+          <span class="ac-badge ${AC_CLASS[cls] || ''}">${AC_LABELS[cls] || cls}</span>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+    document.getElementById('markets-list').innerHTML = html;
+  } catch(e) { console.warn('[loadMarkets]', e); }
+}
+
+async function triggerMultiScan(runLLM) {
+  const box = document.getElementById('multi-scan-result');
+  box.classList.remove('d-none');
+  box.textContent = runLLM ? '🌍 Running full multi-asset scan… (may take 3-5 min)' : '⚡ Running quick scan…';
+  try {
+    const res = await api(`/scanner/multi/run?run_llm=${runLLM}`, {method:'POST'});
+    const count = res.fired || 0;
+    if (count > 0) {
+      const syms = res.signals.map(s => `${s.symbol}(${s.asset_class||'?'})`).join(', ');
+      box.textContent = `✅ ${count} signal(s) fired: ${syms}`;
+    } else {
+      box.textContent = '✅ Scan complete — no signals fired this cycle (quality gates held).';
+    }
+  } catch(e) { box.textContent = '❌ Error: ' + e.message; }
 }
 
 // ═══════════════════════════════════════════════════════════════════

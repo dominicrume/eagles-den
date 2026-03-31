@@ -44,6 +44,9 @@ from .crypto_engine import analyze as crypto_analyze
 from .llm_consensus import run_consensus, active_models as llm_active_models, model_roster as llm_model_roster
 from .sentiment import get_sentiment
 from .scanner import scan_once, get_watchlist_status, SCAN_INTERVAL_MINUTES, CRYPTO_WATCHLIST
+from .multi_scanner import scan_all_assets, get_multi_watchlist_status
+from .universal_analyzer import analyze as universal_analyze
+from .asset_registry import ASSET_REGISTRY, active_assets, get_asset
 
 # ── yfinance provider (optional) ───────────────────────────────────────────────
 try:
@@ -131,17 +134,22 @@ def _send_renewal_reminders():
 
 
 def _run_auto_scanner():
-    """Background job: scan market, fire signals, queue deliveries. Runs in thread pool."""
+    """
+    Background job: full multi-asset scan (crypto + forex + stocks + commodities/indices).
+    Runs in thread pool. Replaces the old crypto-only scan.
+    """
     import concurrent.futures
     import logging
     log = logging.getLogger("baye.scanner")
-    log.info("[auto-scan] Starting market scan cycle...")
+    log.info("[auto-scan] Starting multi-asset scan cycle...")
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(scan_once, True)
-            fired = future.result(timeout=300)  # 5 min hard limit
+            future = pool.submit(scan_all_assets, True)
+            fired = future.result(timeout=600)  # 10 min hard limit (more assets)
         if fired:
-            log.info(f"[auto-scan] Fired {len(fired)} signal(s): {[s['symbol'] for s in fired]}")
+            classes = [s.get("asset_class", "?") for s in fired]
+            log.info(f"[auto-scan] Fired {len(fired)} signal(s): "
+                     f"{[s['symbol'] for s in fired]} classes={classes}")
         else:
             log.info("[auto-scan] No signals fired this cycle.")
     except Exception as exc:
@@ -754,7 +762,6 @@ def scanner_status():
 @app.post("/scanner/run")
 def scanner_run_now(run_llm: bool = True):
     """Manually trigger one scan cycle (runs synchronously — may take ~2 min)."""
-    import threading
     import logging
     log = logging.getLogger("baye.scanner")
     fired = []
@@ -769,6 +776,69 @@ def scanner_run_now(run_llm: bool = True):
         "signals": fired,
         "errors":  errors,
     })
+
+
+# ── Multi-asset endpoints ───────────────────────────────────────────────────────
+
+@app.get("/scanner/multi/status")
+def multi_scanner_status():
+    """Return full multi-asset watchlist coverage + cooldown status."""
+    return JSONResponse(content={
+        "scan_interval_minutes": SCAN_INTERVAL_MINUTES,
+        "coverage":              get_multi_watchlist_status(),
+        "total_assets":          len(active_assets()),
+    })
+
+
+@app.post("/scanner/multi/run")
+def multi_scanner_run_now(run_llm: bool = True):
+    """
+    Manually trigger a full multi-asset scan cycle
+    (crypto + forex + stocks + commodities/indices).
+    """
+    import logging
+    log = logging.getLogger("baye.multi_scanner")
+    fired = []
+    errors = []
+    try:
+        fired = scan_all_assets(run_llm=run_llm)
+    except Exception as exc:
+        errors.append(str(exc))
+        log.error(f"[scanner/multi/run] {exc}")
+    return JSONResponse(content={
+        "fired":   len(fired),
+        "signals": fired,
+        "errors":  errors,
+    })
+
+
+@app.get("/analyze/universal/{symbol}")
+def analyze_universal_symbol(
+    symbol: str,
+    interval: str = "1h",
+    limit: int = 200,
+    min_confidence: float = 60.0,
+):
+    """
+    Analyze any symbol (crypto, forex, stock, commodity, index) using
+    the universal analyzer. Returns the same format as /analyze/{symbol}.
+    """
+    symbol = symbol.upper()
+    try:
+        result = universal_analyze(symbol, interval=interval,
+                                   limit=limit, min_confidence=min_confidence)
+        return JSONResponse(content=result)
+    except Exception as exc:
+        return JSONResponse(content={"error": str(exc)}, status_code=500)
+
+
+@app.get("/assets")
+def list_assets(asset_class: str = None):
+    """Return the full asset registry (optionally filtered by asset_class)."""
+    assets = active_assets()
+    if asset_class:
+        assets = [a for a in assets if a.get("asset_class") == asset_class.lower()]
+    return JSONResponse(content={"assets": assets, "total": len(assets)})
 
 
 # ── Telegram discovery & force-send ───────────────────────────────────────────

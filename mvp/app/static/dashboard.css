@@ -116,7 +116,8 @@
 .text-right  { text-align: right;  }
 
 /* Margin reset */
-.m-0 { margin: 0; }
+.m-0  { margin: 0; }
+.mt-8 { margin-top: 8px; }
 
 /* Confidence block (right-hand side of sc-top) */
 .conf-block { text-align: right; }
@@ -454,4 +455,92 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* ── Bar width (set via JS, replaces inline style="width:X%") ─────────────── */
+/* Use JS: el.style.width = pct + '%'  — this is valid for dynamic values      */
+/* Static placeholders for bars that start at 0 */
+.bar-fill-0 { width: 0%; }
+
+/* ── ML progress bar track ───────────────────────────────────────────────── */
+.ml-prog-track {
+  background: #1a1a2e;
+  border-radius: 6px;
+  height: 12px;
+  overflow: hidden;
+}
+.ml-prog-bar-inner {
+  height: 100%;
+  background: linear-gradient(90deg, #7b2ff7, #00e5ff);
+  border-radius: 6px;
+  width: 0%;
+  transition: width .5s;
+}
+
+/* ── ML progress header row ──────────────────────────────────────────────── */
+.ml-prog-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+/* ── ML / action button row ──────────────────────────────────────────────── */
+.btn-row-gap {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Markets page ─────────────────────────────────────────────────────────── */
+.markets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.market-card {
+  background: var(--s2);
+  border: 1px solid var(--s3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.market-sym  { font-weight: 700; font-size: 13px; }
+.market-name { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.market-prov { font-size: 10px; color: var(--cyan); }
+.ac-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.ac-crypto    { background: #7b2ff722; color: #a855f7; }
+.ac-forex     { background: #00e5ff22; color: #00e5ff; }
+.ac-stock     { background: #22c55e22; color: #22c55e; }
+.ac-commodity { background: #f59e0b22; color: #f59e0b; }
+.ac-index     { background: #3b82f622; color: #60a5fa; }
+
+/* ── Markets section header ──────────────────────────────────────────────── */
+.markets-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin: 18px 0 6px;
+}
+
+/* ── Asset class signal badge (history table) ────────────────────────────── */
+.sig-ac-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  vertical-align: middle;
+  margin-left: 4px;
 }

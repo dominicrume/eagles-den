@@ -75,6 +75,7 @@ _BROADCAST_COLS = [
     ("take_profit_1", "FLOAT"),
     ("take_profit_2", "FLOAT"),
     ("take_profit_3", "FLOAT"),
+    ("asset_class",   "TEXT DEFAULT 'crypto'"),
 ]
 _SUBSCRIBER_COLS = [
     ("phone",          "TEXT"),
@@ -117,7 +118,10 @@ def create_broadcast_signal(
     take_profit_1: float | None = None,
     take_profit_2: float | None = None,
     take_profit_3: float | None = None,
+    asset_class: str = "crypto",
 ) -> int:
+    from .asset_registry import resolve_asset_class
+    _asset_class = asset_class or resolve_asset_class(asset)
     now = datetime.now(timezone.utc).isoformat()
     with ENGINE.begin() as conn:
         result = conn.execute(
@@ -138,7 +142,17 @@ def create_broadcast_signal(
                 dispatched=0,
             )
         )
-        return result.inserted_primary_key[0]
+        sig_id = result.inserted_primary_key[0]
+
+    # Write asset_class (via ALTER-TABLE-safe update)
+    try:
+        with ENGINE.begin() as conn:
+            conn.execute(__import__("sqlalchemy").text(
+                f"UPDATE broadcast_signals SET asset_class=:ac WHERE id=:id"
+            ), {"ac": _asset_class, "id": sig_id})
+    except Exception:
+        pass  # Column may not exist yet — migration runs on next startup
+    return sig_id
 
 
 def get_broadcast_signal(signal_id: int) -> dict | None:
@@ -171,10 +185,12 @@ def mark_signal_dispatched(signal_id: int):
 
 
 def _row_to_signal(row) -> dict:
+    from .asset_registry import resolve_asset_class
+    asset = getattr(row, "asset", "")
     return {
         "id":           row.id,
         "title":        row.title,
-        "asset":        row.asset,
+        "asset":        asset,
         "direction":    row.direction,
         "entry_price":  row.entry_price,
         "target":       row.target,
@@ -187,6 +203,7 @@ def _row_to_signal(row) -> dict:
         "take_profit_2": getattr(row, "take_profit_2", None),
         "take_profit_3": getattr(row, "take_profit_3", None),
         "dispatched":   bool(row.dispatched),
+        "asset_class":  getattr(row, "asset_class", None) or resolve_asset_class(asset),
     }
 
 
