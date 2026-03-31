@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Eagles Den — Join the Signal Group</title>
+<style>
+:root{
+  --bg:#04040d;--s1:#080814;--s2:#0d0d1e;--s3:#131326;
+  --border:#1e1e38;--border2:#2a2a50;
+  --text:#f0f0ff;--muted:#5a5a80;--sub:#9090b8;
+  --gold:#d4a017;--gold2:#f5c842;--green:#2ecc71;
+  --red:#e74c3c;--blue:#4f8ef7;--purple:#9b59b6;
+  --r:14px;--r-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif;min-height:100vh}
+
+/* ── Hero ── */
+.hero{text-align:center;padding:64px 24px 40px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(212,160,23,.12) 0%,transparent 70%);pointer-events:none}
+.logo{display:inline-flex;align-items:center;gap:12px;margin-bottom:32px}
+.logo-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.logo-text{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.logo-text em{color:var(--gold2);font-style:normal}
+.hero h1{font-size:clamp(28px,5vw,52px);font-weight:900;letter-spacing:-.03em;line-height:1.1;margin-bottom:16px}
+.hero h1 .accent{background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:17px;color:var(--sub);max-width:560px;margin:0 auto 40px}
+.trust-row{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;margin-bottom:0}
+.trust-item{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px;font-weight:500}
+.trust-item span{color:var(--gold2);font-size:16px}
+
+/* ── Plans grid ── */
+.plans-wrap{max-width:1080px;margin:0 auto;padding:48px 20px 24px}
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.plan-card{background:var(--s2);border:2px solid var(--border);border-radius:var(--r);padding:24px 20px;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s;position:relative}
+.plan-card:hover{border-color:var(--border2);transform:translateY(-3px)}
+.plan-card.selected{border-color:var(--gold);box-shadow:0 0 32px rgba(212,160,23,.18)}
+.plan-card.popular::before{content:'MOST POPULAR';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-size:9px;font-weight:800;letter-spacing:.1em;padding:3px 12px;border-radius:20px}
+.plan-badge{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--gold2);margin-bottom:10px}
+.plan-name{font-size:22px;font-weight:800;margin-bottom:4px}
+.plan-price{font-size:32px;font-weight:900;line-height:1;margin:10px 0 4px}
+.plan-price sub{font-size:14px;font-weight:400;color:var(--sub);vertical-align:super}
+.plan-period{font-size:12px;color:var(--muted);margin-bottom:16px}
+.plan-desc{font-size:12px;color:var(--sub);margin-bottom:16px;line-height:1.5}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:7px}
+.plan-features li{font-size:12px;color:var(--sub);display:flex;align-items:flex-start;gap:7px}
+.plan-features li::before{content:'✓';color:var(--gold2);font-weight:700;flex-shrink:0}
+.plan-card.selected .plan-features li{color:var(--text)}
+.plan-annual{background:linear-gradient(135deg,rgba(212,160,23,.08),rgba(245,200,66,.04));border-color:rgba(212,160,23,.4)}
+.plan-annual .plan-name,.plan-annual .plan-price,.plan-annual .plan-badge{color:var(--gold2)}
+.save-badge{background:var(--green);color:#000;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;margin-left:8px}
+
+/* ── Signup form ── */
+.form-wrap{max-width:560px;margin:0 auto;padding:0 20px 64px}
+.form-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:32px}
+.form-title{font-size:18px;font-weight:800;margin-bottom:4px}
+.form-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.selected-plan-bar{background:var(--s3);border:1px solid var(--border2);border-radius:var(--r-sm);padding:12px 16px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.selected-plan-bar strong{color:var(--gold2)}
+label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;color:var(--text);font-size:14px;outline:none;transition:border .14s;margin-bottom:16px}
+input:focus{border-color:var(--gold)}
+input::placeholder{color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pay-btn{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-size:15px;font-weight:800;padding:16px;border:none;border-radius:var(--r-sm);cursor:pointer;transition:opacity .14s,transform .1s;margin-top:8px;letter-spacing:.02em}
+.pay-btn:hover{opacity:.9;transform:translateY(-1px)}
+.pay-btn:disabled{opacity:.45;cursor:default;transform:none}
+.pay-note{text-align:center;font-size:11px;color:var(--muted);margin-top:12px}
+.pay-note a{color:var(--sub)}
+
+/* ── Success / error states ── */
+#success-screen{display:none;text-align:center;padding:48px 24px}
+#success-screen .big{font-size:64px;margin-bottom:16px}
+#success-screen h2{font-size:28px;font-weight:800;margin-bottom:8px;color:var(--gold2)}
+#success-screen p{color:var(--sub);max-width:440px;margin:0 auto;line-height:1.6}
+
+/* ── FAQ ── */
+.faq-wrap{max-width:640px;margin:0 auto;padding:0 20px 64px}
+.faq-title{font-size:18px;font-weight:800;text-align:center;margin-bottom:24px;color:var(--sub)}
+details{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:16px;margin-bottom:8px}
+summary{font-weight:600;cursor:pointer;font-size:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+details p{margin-top:10px;color:var(--sub);font-size:13px;line-height:1.6}
+
+footer{text-align:center;padding:24px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+footer strong{color:var(--sub)}
+
+/* ── Responsive ── */
+@media(max-width:600px){
+  .row2{grid-template-columns:1fr}
+  .plans-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .plans-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="logo">
+    <div class="logo-icon">🦅</div>
+    <div class="logo-text">Eagles <em>Den</em></div>
+  </div>
+  <h1>Trade Like a <span class="accent">Hedge Fund.</span><br>Signal Alerts, Delivered.</h1>
+  <p>AI-powered crypto &amp; FX signals from a 5-model consensus engine. Entry, Stop-Loss, 3 Take-Profit levels — directly to your Telegram.</p>
+  <div class="trust-row">
+    <div class="trust-item"><span>🤖</span> 5-LLM Consensus</div>
+    <div class="trust-item"><span>⚡</span> Real-time Alerts</div>
+    <div class="trust-item"><span>📊</span> 20+ Pairs Scanned</div>
+    <div class="trust-item"><span>🔒</span> Secured by Paystack</div>
+  </div>
+</div>
+
+<!-- Plans -->
+<div class="plans-wrap">
+  <div class="plans-grid" id="plans-grid">
+
+    <div class="plan-card" data-plan="BASIC" onclick="selectPlan(this)">
+      <div class="plan-badge">STARTER</div>
+      <div class="plan-name">BASIC</div>
+      <div class="plan-price"><sub>₦</sub>15,000</div>
+      <div class="plan-period">per month</div>
+      <div class="plan-desc">Perfect for getting started with real signals.</div>
+      <ul class="plan-features">
+        <li>Real-time signal alerts</li>
+        <li>Telegram delivery</li>
+        <li>1h &amp; 4h analysis</li>
+        <li>Entry, SL, TP levels</li>
+      </ul>
+    </div>
+
+    <div class="plan-card popular" data-plan="PRO" onclick="selectPlan(this)">
+      <div class="plan-badge">PROFESSIONAL</div>
+      <div class="plan-name">PRO</div>
+      <div class="plan-price"><sub>₦</sub>35,000</div>
+      <div class="plan-period">per month</div>
+      <div class="plan-desc">Full suite — most popular among active traders.</div>
+      <ul class="plan-features">
+        <li>Everything in BASIC</li>
+        <li>5-LLM AI Consensus</li>
+        <li>3 Take-Profit targets</li>
+        <li>Risk/Reward scoring</li>
+        <li>AI win probability %</li>
+      </ul>
+    </div>
+
+    <div class="plan-card" data-plan="VIP" onclick="selectPlan(this)">
+      <div class="plan-badge">ELITE</div>
+      <div class="plan-name">VIP</div>
+      <div class="plan-price"><sub>₦</sub>75,000</div>
+      <div class="plan-period">per month</div>
+      <div class="plan-desc">Maximum edge — for serious traders only.</div>
+      <ul class="plan-features">
+        <li>Everything in PRO</li>
+        <li>Market sentiment data</li>
+        <li>Priority early alerts</li>
+        <li>VIP signal group</li>
+        <li>Direct analyst access</li>
+      </ul>
+    </div>
+
+    <div class="plan-card plan-annual" data-plan="ANNUAL" onclick="selectPlan(this)">
+      <div class="plan-badge">BEST VALUE <span class="save-badge">SAVE ₦550k</span></div>
+      <div class="plan-name">ANNUAL</div>
+      <div class="plan-price"><sub>₦</sub>350,000</div>
+      <div class="plan-period">per year — full VIP access</div>
+      <div class="plan-desc">12 months of VIP for the price of 4.7 months.</div>
+      <ul class="plan-features">
+        <li>Full VIP for 12 months</li>
+        <li>Biggest saving possible</li>
+        <li>Lock in current price</li>
+        <li>Priority support</li>
+        <li>All future features</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- Form -->
+<div class="form-wrap" id="form-section">
+  <div class="form-card">
+    <div class="form-title">Join Eagles Den</div>
+    <div class="form-sub">Fill in your details and complete payment to activate your subscription instantly.</div>
+
+    <div class="selected-plan-bar" id="plan-bar">
+      Select a plan above to continue ↑
+    </div>
+
+    <form id="sub-form" onsubmit="startPayment(event)">
+      <label>Full Name</label>
+      <input id="f-name" type="text" placeholder="John Doe" required/>
+
+      <label>Email Address</label>
+      <input id="f-email" type="email" placeholder="you@example.com" required/>
+
+      <div class="row2">
+        <div>
+          <label>WhatsApp Number</label>
+          <input id="f-phone" type="tel" placeholder="+2349012345678" required/>
+        </div>
+        <div>
+          <label>Telegram Username</label>
+          <input id="f-telegram" type="text" placeholder="@yourname"/>
+        </div>
+      </div>
+
+      <button type="submit" class="pay-btn" id="pay-btn" disabled>
+        Select a Plan to Continue
+      </button>
+    </form>
+    <div class="pay-note">
+      Secured by <a href="https://paystack.com" target="_blank">Paystack</a> · Cancel anytime ·
+      Signals start immediately after payment
+    </div>
+  </div>
+</div>
+
+<!-- Success screen -->
+<div id="success-screen">
+  <div class="big">🦅</div>
+  <h2>Welcome to Eagles Den!</h2>
+  <p id="success-msg">Your subscription is active. Check your Telegram for a welcome message — your first signal is on the way.</p>
+  <div style="margin-top:32px">
+    <a href="/dashboard" style="color:var(--gold2);font-weight:700;text-decoration:none">→ Open Signal Dashboard</a>
+  </div>
+</div>
+
+<!-- FAQ -->
+<div class="faq-wrap">
+  <div class="faq-title">Frequently Asked Questions</div>
+  <details>
+    <summary>How do I receive signals?</summary>
+    <p>Signals are delivered to your Telegram account. After payment, add <strong>@EaglesDenBot</strong> on Telegram and you'll receive alerts within minutes.</p>
+  </details>
+  <details>
+    <summary>How often are signals sent?</summary>
+    <p>Our AI engine scans 20+ crypto and FX pairs every 15 minutes. You receive a signal whenever the 5-LLM consensus detects a high-confidence trade setup (60%+ confidence). Typically 3–8 signals per day.</p>
+  </details>
+  <details>
+    <summary>What pairs are covered?</summary>
+    <p>BTC, ETH, XRP, SOL, BNB, ADA, AVAX, LINK, DOT, INJ, SUI, ARB, OP, APT, and more. All Binance-listed pairs on 1h and 4h timeframes.</p>
+  </details>
+  <details>
+    <summary>Can I cancel my subscription?</summary>
+    <p>Yes, you can cancel at any time. Your access continues until the end of your paid period.</p>
+  </details>
+  <details>
+    <summary>What payment methods are accepted?</summary>
+    <p>All Nigerian bank cards (Mastercard, Visa, Verve), bank transfers, and USSD — powered by Paystack.</p>
+  </details>
+</div>
+
+<footer>
+  <strong>Eagles Den</strong> · AI-Powered Signal Intelligence ·
+  <a href="/dashboard" style="color:var(--sub)">Admin Dashboard</a>
+</footer>
+
+<script>
+let selectedPlan = null;
+const PLANS = {
+  BASIC:  {label:'BASIC',  naira:'₦15,000', period:'/ month'},
+  PRO:    {label:'PRO',    naira:'₦35,000', period:'/ month'},
+  VIP:    {label:'VIP',    naira:'₦75,000', period:'/ month'},
+  ANNUAL: {label:'ANNUAL', naira:'₦350,000', period:'/ year'},
+};
+
+function selectPlan(el) {
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPlan = el.dataset.plan;
+  const p = PLANS[selectedPlan];
+  document.getElementById('plan-bar').innerHTML =
+    `Plan: <strong>${p.label}</strong> &nbsp;·&nbsp; <strong style="color:var(--gold2)">${p.naira}</strong> <span style="color:var(--muted)">${p.period}</span>`;
+  const btn = document.getElementById('pay-btn');
+  btn.disabled = false;
+  btn.textContent = `Pay ${p.naira} — Activate ${p.label}`;
+  document.getElementById('form-section').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+async function startPayment(e) {
+  e.preventDefault();
+  if (!selectedPlan) { alert('Please select a plan first.'); return; }
+  const btn = document.getElementById('pay-btn');
+  btn.disabled = true;
+  btn.textContent = 'Initializing payment…';
+
+  const name     = document.getElementById('f-name').value.trim();
+  const email    = document.getElementById('f-email').value.trim();
+  const phone    = document.getElementById('f-phone').value.trim();
+  const telegram = document.getElementById('f-telegram').value.trim();
+
+  try {
+    const res = await fetch('/paystack/initialize', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, email, phone, telegram, plan: selectedPlan}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Payment initialization failed');
+
+    // Open Paystack popup
+    const handler = PaystackPop.setup({
+      key:       data.public_key,
+      email:     email,
+      amount:    data.amount,
+      ref:       data.reference,
+      currency:  'NGN',
+      metadata: {name, phone, telegram, plan: selectedPlan},
+      onSuccess(transaction) {
+        verifyAndActivate(transaction.reference, name, email, phone, telegram);
+      },
+      onCancel() {
+        btn.disabled = false;
+        btn.textContent = `Pay ${PLANS[selectedPlan].naira} — Activate ${PLANS[selectedPlan].label}`;
+      },
+    });
+    handler.openIframe();
+  } catch(err) {
+    alert('Error: ' + err.message);
+    btn.disabled = false;
+    btn.textContent = `Pay ${PLANS[selectedPlan].naira} — Activate ${PLANS[selectedPlan].label}`;
+  }
+}
+
+async function verifyAndActivate(reference, name, email, phone, telegram) {
+  try {
+    const res = await fetch('/paystack/verify', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({reference, name, email, phone, telegram, plan: selectedPlan}),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Verification failed');
+    showSuccess(name, data.tier);
+  } catch(err) {
+    alert('Payment received but activation failed. Contact support with ref: ' + reference);
+  }
+}
+
+function showSuccess(name, tier) {
+  document.querySelector('.hero').style.display = 'none';
+  document.querySelector('.plans-wrap').style.display = 'none';
+  document.querySelector('.form-wrap').style.display = 'none';
+  document.querySelector('.faq-wrap').style.display = 'none';
+  const sc = document.getElementById('success-screen');
+  sc.style.display = 'block';
+  document.getElementById('success-msg').textContent =
+    `Welcome, ${name}! Your ${tier} subscription is now active. Check your Telegram for a welcome message — your first signal is on its way.`;
+}
+</script>
+
+<!-- Paystack Inline JS -->
+<script src="https://js.paystack.co/v1/inline.js"></script>
+</body>
+</html>

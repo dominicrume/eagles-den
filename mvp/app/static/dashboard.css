@@ -1,0 +1,456 @@
+/* ──────────────────────────────────────────────────────────────────
+   dashboard.css — Utility classes extracted from signal_dashboard.html
+   All inline style="..." attributes are replaced with these classes.
+   ────────────────────────────────────────────────────────────────── */
+
+/* Text transform */
+.text-uppercase { text-transform: uppercase; }
+
+/* Padding helpers */
+.p-24 { padding: 24px; }
+.p-28 { padding: 28px; }
+.p-16 { padding: 16px; }
+
+/* Font-size helpers */
+.fs-10 { font-size: 10px; }
+
+/* Margin-top helpers */
+.mt-4  { margin-top: 4px;  }
+.mt-8  { margin-top: 8px;  }
+
+/* Signal fired card (auto-scanner results) */
+.sig-card {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+}
+.sig-card-note { margin-top: 4px; }
+
+/* Display */
+.d-none          { display: none; }
+.d-flex          { display: flex; }
+.d-inline-block  { display: inline-block; }
+.d-grid          { display: grid; }
+
+/* Form row: symbol/interval/min-confidence controls */
+.form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+/* Flexible field (fills available space) */
+.flex-field {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* Fixed-width select/input wrappers */
+.w-110 { width: 110px; }
+.w-120 { width: 120px; }
+.w-140 { width: 140px; padding: 6px; }
+
+/* Checkbox label row */
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin-bottom: 1px;
+  white-space: nowrap;
+}
+
+/* width:auto for checkboxes inside .check-label */
+.w-auto { width: auto; }
+
+/* Button row */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Loading state */
+.loading-state {
+  text-align: center;
+  padding: 36px;
+  color: var(--muted);
+}
+
+/* Medium spinner (overrides .spin size) */
+.spin-md {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 10px;
+}
+
+/* Error box */
+.err-box {
+  color: var(--red);
+  padding: 14px;
+  background: var(--s1);
+  border: 1px solid var(--red);
+  border-radius: var(--r);
+  margin-bottom: 12px;
+}
+
+/* Confidence / label sizes */
+.label-sm  { font-size: 11px; color: var(--muted); }
+.label-xs  { font-size: 12px; color: var(--muted); }
+.hint-text { font-size: 13px; color: var(--muted); }
+
+/* Colour utilities */
+.col-muted { color: var(--muted); }
+.col-green { color: var(--green); }
+.col-red   { color: var(--red);   }
+.col-amber { color: var(--amber); }
+.col-blue  { color: var(--blue);  }
+.col-cyan  { color: var(--cyan);  }
+.col-sub   { color: var(--sub);   }
+
+/* Text alignment */
+.text-center { text-align: center; }
+.text-right  { text-align: right;  }
+
+/* Margin reset */
+.m-0 { margin: 0; }
+
+/* Confidence block (right-hand side of sc-top) */
+.conf-block { text-align: right; }
+
+/* Confidence percentage value */
+.conf-pct {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+/* Large stat digit inside consensus */
+.stat-xl {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+/* Slightly smaller stat digit */
+.stat-lg {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Margin-top 3px label below a stat */
+.sub-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* Vote-count label above vote row */
+.vote-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* Separator "vs" in bar-row */
+.vs-sep {
+  color: var(--muted);
+  font-size: 18px;
+  align-self: center;
+}
+
+/* Price levels section */
+.sc-levels {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+/* R:R / ATR row below price grid */
+.rr-row {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Amber weight-700 inline span (R:R value) */
+.rr-val {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+/* Reason / sub text on scan result */
+.sc-reason {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+/* Timestamp lines */
+.ts-line {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* Timestamp with extra top margin (LLM page) */
+.ts-line-mt {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  margin-top: 4px;
+}
+
+/* Card with reduced padding */
+.card-compact { padding: 14px 18px; }
+
+/* Amber-bordered card (Telegram quick-setup) */
+.card-amber { border: 1px solid var(--amber); }
+
+/* Amber card title */
+.title-amber { color: var(--amber); }
+
+/* Muted paragraph inside cards */
+.card-hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* AI Win-Prob bar container */
+.prob-bar-wrap { flex: 1; }
+
+/* Win-prob label */
+.prob-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Win-prob value */
+.prob-val {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* Flex row with gap 16 (prob card) */
+.prob-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Notes / single-line margin wrapper */
+.mt-12 { margin-top: 12px; }
+.mt-14 { margin-top: 14px; }
+
+/* Send-signal bottom button row */
+.send-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+/* Outcome record button row */
+.mt-12-btn { margin-top: 12px; }
+
+/* History / Subscriber table header row */
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Simpler history header (no flex-wrap/gap) */
+.hist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* Table cell: timestamp */
+.td-ts {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Table cell: action buttons (no-wrap) */
+.td-actions { white-space: nowrap; }
+
+/* Table cell: phone / telegram id */
+.td-sub {
+  font-size: 12px;
+  color: var(--sub);
+}
+
+/* Table cell: revenue */
+.td-rev {
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Margin-left 4px (action button spacing) */
+.ml-4 { margin-left: 4px; }
+
+/* Tier / status badge */
+.tier-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--s3);
+}
+
+/* Subscriber stats stat-val overrides */
+.stat-val-sm   { font-size: 14px; }
+.stat-val-md   { font-size: 16px; padding-top: 4px; }
+
+/* Subscriber form grids */
+.grid-3  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.grid-4  { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+/* Rate-preview span inside subscriber form */
+.rate-preview {
+  align-self: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Subscriber filter / button row */
+.sub-filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Auto-scanner card inner flex row */
+.auto-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Manual-scan button pair */
+.scan-btn-pair {
+  display: flex;
+  gap: 8px;
+}
+
+/* Auto scan result box */
+.scan-result {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--s1);
+  border-radius: var(--r);
+  font-size: 13px;
+}
+
+/* Watchlist grid */
+.watchlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+/* Watchlist pair card (generated in JS) */
+.wl-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 8px 10px;
+}
+
+/* Watchlist symbol label inside card */
+.wl-sym {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Watchlist tf row */
+.wl-tfs {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Watchlist tf label */
+.wl-tf {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Watchlist refresh button */
+.btn-mt { margin-top: 12px; }
+
+/* Auto scanner card title area */
+.auto-scan-title { margin-bottom: 4px; }
+
+/* LLM model list wrapper */
+.model-list-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+}
+
+/* LLM model list footer */
+.model-list-footer {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Individual model item (span wrapper) */
+.model-item {
+  margin-right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Role badge inside model list */
+.role-badge {
+  font-size: 9px;
+  background: var(--bg);
+  padding: 0 5px;
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+}
+
+/* LLM card error variant (skip with red text) */
+.llm-skip-err { color: var(--red); }
+
+/* llm-name confidence sub-label */
+.llm-name-conf { color: var(--sub); }
+
+/* buildBreakdown inner flex span */
+.bk-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Score breakdown bar fill (width+color set by JS) */
+/* .bk-bar-fill is already in embedded CSS */
+
+/* Detect-telegram result block */
+.tg-result {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* Consensus layout flex row */
+.consensus-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}

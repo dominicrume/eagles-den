@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Eagles Den — Command Center</title>
+  <style>
+    :root{
+      --bg:#07070f;--s1:#0f0f1c;--s2:#161626;--s3:#1e1e32;
+      --border:#252540;--border2:#32325a;
+      --text:#e8e8f8;--muted:#5a5a80;--sub:#8888aa;
+      --blue:#4f8ef7;--green:#2ecc71;--red:#e74c3c;
+      --amber:#f39c12;--purple:#9b59b6;--cyan:#1abc9c;
+      --r:10px;--r-sm:6px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px}
+    .shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+    .sidebar{background:var(--s1);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .main{padding:24px 28px;overflow-y:auto;max-height:100vh}
+    .brand{font-size:17px;font-weight:800;color:var(--blue);margin-bottom:18px;padding:0 8px}
+    .brand em{color:var(--text);font-style:normal}
+    .nav-sec{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:12px 8px 4px}
+    .nav-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;color:var(--sub);font-weight:500;font-size:13px;text-decoration:none;transition:background .12s,color .12s}
+    .nav-item:hover{background:var(--s2);color:var(--text)}
+    .nav-item.active{background:var(--s2);color:var(--blue)}
+    .page{display:none}.page.active{display:block}
+    h1{font-size:20px;font-weight:700;margin-bottom:3px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+    .card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px}
+    .card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px}
+    .stat{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+    .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .stat-val{font-size:24px;font-weight:700;margin-top:4px;line-height:1}
+    .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600}
+    input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 11px;color:var(--text);font-size:13px;outline:none;transition:border .12s}
+    input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+    textarea{resize:vertical;min-height:56px}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .12s;white-space:nowrap}
+    .btn:hover{opacity:.82}.btn:disabled{opacity:.35;cursor:default}
+    .p{background:var(--blue);color:#fff}
+    .g{background:var(--green);color:#fff}
+    .r{background:var(--red);color:#fff}
+    .a{background:var(--amber);color:#000}
+    .gh{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .sm{padding:5px 11px;font-size:12px}
+    .tbl-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse}
+    thead th{text-align:left;padding:8px 10px;font-size:10px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border)}
+    tbody td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover td{background:var(--s2)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+    .bb{background:#0a2e18;color:var(--green)}
+    .bs{background:#2e0a0a;color:var(--red)}
+    .bfr{background:#1a1a28;color:var(--muted)}
+    .bpd{background:#1a1200;color:var(--amber)}
+    .bsnt{background:#0a2e18;color:var(--green)}
+    .bpnd{background:#1a1a28;color:var(--muted)}
+    .bfld{background:#2e0a0a;color:var(--red)}
+
+    /* Scanner layout */
+    .sc-box{background:var(--s2);border:2px solid var(--border2);border-radius:var(--r);padding:20px;margin-bottom:14px}
+    .sc-box.bull{border-color:var(--green)}.sc-box.bear{border-color:var(--red)}.sc-box.hold{border-color:var(--amber)}
+    .sc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+    .sc-dir{font-size:30px;font-weight:800}
+    .sc-meta{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+    .bar-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+    .bar-blk{flex:1;text-align:center}
+    .bar-num{font-size:32px;font-weight:800;line-height:1}
+    .bar-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+    .bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:5px}
+    .bar-fill{height:100%;border-radius:4px;transition:width .5s}
+    .bull-fill{background:var(--green)}.bear-fill{background:var(--red)}
+    .price-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+    .pblk label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase}
+    .pv{font-size:15px;font-weight:700;margin-top:3px}
+
+    /* Indicator cards */
+    .ind-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+    .ind-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px}
+    .ind-name{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.06em;margin-bottom:5px}
+    .ind-val{font-size:17px;font-weight:700}
+    .ind-sub{font-size:11px;color:var(--sub);margin-top:3px}
+    .bull-c{color:var(--green)}.bear-c{color:var(--red)}.neut-c{color:var(--amber)}
+
+    /* LLM panel */
+    .llm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .llm-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+    .llm-name{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+    .llm-verdict{font-size:20px;font-weight:800;margin-bottom:6px}
+    .llm-conf{font-size:12px;color:var(--sub);margin-bottom:8px}
+    .llm-summary{font-size:12px;color:var(--sub);line-height:1.5;margin-bottom:8px}
+    .llm-factors{list-style:none;font-size:11px;color:var(--muted)}
+    .llm-factors li{padding:2px 0}
+    .llm-factors li::before{content:"→ ";color:var(--blue)}
+    .llm-risk{font-size:11px;color:var(--amber);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+    .llm-skip{opacity:.45;font-size:12px;color:var(--muted);padding:20px;text-align:center}
+    .consensus-box{background:var(--s3);border:1px solid var(--border2);border-radius:var(--r);padding:18px;margin-bottom:14px}
+    .consensus-title{font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+    .vote-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+    .vote-pill{padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700}
+    .vpbuy{background:#0a2e18;color:var(--green)}
+    .vpsell{background:#2e0a0a;color:var(--red)}
+    .vphold{background:#1a1a28;color:var(--amber)}
+
+    /* Score breakdown */
+    .bk-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .bk-item:last-child{border:none}
+    .bk-pts{font-weight:700;min-width:36px;text-align:right}
+    .bk-bar{width:80px;height:4px;border-radius:2px;background:var(--border);margin-left:8px;overflow:hidden}
+    .bk-bar-fill{height:100%;border-radius:2px}
+
+    /* Spinner */
+    .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
+    @keyframes sp{to{transform:rotate(360deg)}}
+
+    /* Toast */
+    #toast{position:fixed;bottom:22px;right:22px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:12px 18px;font-size:13px;max-width:300px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:999}
+    #toast.show{opacity:1;transform:none}
+    #toast.ok{border-color:var(--green)}
+    #toast.err{border-color:var(--red)}
+
+    @media(max-width:720px){
+      .shell{grid-template-columns:1fr}
+      .sidebar{height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:10px}
+      .main{padding:14px;max-height:none}
+      .fg,.price-grid{grid-template-columns:1fr 1fr}
+    }
+  </style>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="brand">Eagles <em>Den</em></div>
+    <div class="nav-sec">Analysis</div>
+    <a class="nav-item active" onclick="nav('scanner',this)">📡 Live Scanner</a>
+    <a class="nav-item" onclick="nav('llm',this)">🧠 LLM Consensus</a>
+    <div class="nav-sec">Broadcast</div>
+    <a class="nav-item" onclick="nav('send',this)">✍️ Send Signal</a>
+    <a class="nav-item" onclick="nav('history',this)">📋 History</a>
+    <div class="nav-sec">Contacts</div>
+    <a class="nav-item" onclick="nav('subscribers',this)">👥 Subscribers</a>
+    <div class="nav-sec">Intelligence</div>
+    <a class="nav-item" onclick="nav('auto',this)">🚀 Auto Scanner</a>
+    <a class="nav-item" onclick="nav('ml',this)">🤖 AI Model</a>
+  </nav>
+
+  <div class="main">
+
+    <!-- ══ LIVE SCANNER ══ -->
+    <div id="page-scanner" class="page active">
+      <h1>Live Market Scanner</h1>
+      <p class="sub">Real-time Binance data · 9 indicators · Weighted confidence scoring</p>
+
+      <div class="card card-compact">
+        <div class="form-row">
+          <div class="flex-field">
+            <label for="sc-sym">Symbol</label>
+            <input id="sc-sym" value="BTCUSDT" class="text-uppercase" placeholder="BTCUSDT"/>
+          </div>
+          <div class="w-110">
+            <label for="sc-int">Interval</label>
+            <select id="sc-int" aria-label="Interval">
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="30m">30m</option>
+              <option value="1h" selected>1h</option>
+              <option value="4h">4h</option>
+              <option value="1d">1D</option>
+            </select>
+          </div>
+          <div class="w-120">
+            <label for="sc-min">Min Confidence</label>
+            <input id="sc-min" type="number" value="60" min="10" max="100"/>
+          </div>
+          <button type="button" class="btn p" id="sc-run" onclick="runScan()">▶ Analyze</button>
+          <button type="button" class="btn gh" id="sc-auto" onclick="toggleAuto()">⏱ Auto 60s</button>
+          <label class="check-label">
+            <input type="checkbox" id="sc-bc" class="w-auto"/> Broadcast if fired
+          </label>
+        </div>
+      </div>
+
+      <div id="sc-loading" class="d-none loading-state">
+        <div class="spin spin-md"></div>Fetching live Binance data…
+      </div>
+      <div id="sc-err" class="d-none err-box"></div>
+
+      <div id="sc-out" class="d-none">
+        <!-- Main signal box -->
+        <div id="sc-box" class="sc-box hold">
+          <div class="sc-top">
+            <div>
+              <div class="sc-meta" id="sc-pair">—</div>
+              <div class="sc-dir" id="sc-dir">—</div>
+            </div>
+            <div class="conf-block">
+              <div class="label-sm">CONFIDENCE</div>
+              <div class="conf-pct" id="sc-pct">—</div>
+              <div class="label-sm" id="sc-fire-badge"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-blk">
+              <div class="bar-num bull-c" id="sc-bull">0</div>
+              <div class="bar-lbl">BULL SCORE</div>
+              <div class="bar"><div class="bar-fill bull-fill" id="sc-bull-bar" style="width:0%"></div></div>
+            </div>
+            <div class="vs-sep">vs</div>
+            <div class="bar-blk">
+              <div class="bar-num bear-c" id="sc-bear">0</div>
+              <div class="bar-lbl">BEAR SCORE</div>
+              <div class="bar"><div class="bar-fill bear-fill" id="sc-bear-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div id="sc-levels" class="d-none sc-levels">
+            <div class="price-grid">
+              <div class="pblk"><label>Entry</label><div class="pv" id="lv-e">—</div></div>
+              <div class="pblk"><label>Stop Loss</label><div class="pv bear-c" id="lv-sl">—</div></div>
+              <div class="pblk"><label>Take Profit 1</label><div class="pv bull-c" id="lv-t1">—</div></div>
+              <div class="pblk"><label>Take Profit 2</label><div class="pv bull-c" id="lv-t2">—</div></div>
+              <div class="pblk"><label>Take Profit 3</label><div class="pv bull-c" id="lv-t3">—</div></div>
+            </div>
+            <div class="rr-row">
+              R:R <span class="rr-val" id="lv-rr">—</span> &nbsp;·&nbsp;
+              ATR <span id="lv-atr">—</span>
+            </div>
+          </div>
+          <div id="sc-reason" class="sc-reason"></div>
+        </div>
+
+        <!-- Indicators -->
+        <div class="card">
+          <div class="card-title">Indicator Readings</div>
+          <div class="ind-grid" id="sc-inds"></div>
+        </div>
+
+        <!-- Score breakdown -->
+        <div class="card">
+          <div class="card-title">Score Breakdown</div>
+          <div id="sc-bk"></div>
+        </div>
+
+        <div class="ts-line" id="sc-ts"></div>
+      </div>
+    </div>
+
+    <!-- ══ LLM CONSENSUS ══ -->
+    <div id="page-llm" class="page">
+      <h1>LLM Consensus</h1>
+      <p class="sub">5 AI models analyze the same live data — majority verdict + confidence aggregation</p>
+
+      <!-- Model status -->
+      <div class="card" id="llm-models-card">
+        <div class="card-title">Configured Models</div>
+        <div id="llm-model-list" class="hint-text">Checking…</div>
+      </div>
+
+      <div class="card card-compact">
+        <div class="form-row">
+          <div class="flex-field">
+            <label for="llm-sym">Symbol</label>
+            <input id="llm-sym" value="BTCUSDT" class="text-uppercase"/>
+          </div>
+          <div class="w-110">
+            <label for="llm-int">Interval</label>
+            <select id="llm-int" aria-label="Interval">
+              <option value="15m">15m</option>
+              <option value="1h" selected>1h</option>
+              <option value="4h">4h</option>
+              <option value="1d">1D</option>
+            </select>
+          </div>
+          <button type="button" class="btn p" id="llm-run" onclick="runLLM()">🧠 Get Consensus</button>
+          <label class="check-label">
+            <input type="checkbox" id="llm-bc" class="w-auto"/> Broadcast if fired
+          </label>
+        </div>
+      </div>
+
+      <div id="llm-loading" class="d-none loading-state">
+        <div class="spin spin-md"></div>
+        Querying LLMs in parallel — this takes ~10 seconds…
+      </div>
+      <div id="llm-err" class="d-none err-box"></div>
+
+      <div id="llm-out" class="d-none">
+        <!-- Consensus banner -->
+        <div class="consensus-box" id="llm-consensus-box">
+          <div class="consensus-title">🧠 LLM Consensus Verdict</div>
+          <div class="consensus-row">
+            <div>
+              <div class="label-sm">COMBINED DIRECTION</div>
+              <div class="stat-xl" id="llm-cd">—</div>
+              <div class="sub-label" id="llm-align"></div>
+            </div>
+            <div class="text-center">
+              <div class="label-sm">COMBINED CONFIDENCE</div>
+              <div class="stat-xl" id="llm-cc">—</div>
+            </div>
+            <div class="text-center">
+              <div class="label-sm">LLM AGREEMENT</div>
+              <div class="stat-lg" id="llm-ag">—</div>
+              <div class="label-sm" id="llm-active-ct"></div>
+            </div>
+            <div>
+              <div class="vote-label">VOTE COUNT</div>
+              <div class="vote-row" id="llm-votes"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Technical snapshot -->
+        <div class="card">
+          <div class="card-title">Technical Analysis Snapshot</div>
+          <div class="ind-grid" id="llm-tech-inds"></div>
+        </div>
+
+        <!-- Individual LLM cards -->
+        <div class="card">
+          <div class="card-title">Individual LLM Analysis</div>
+          <div class="llm-grid" id="llm-cards"></div>
+        </div>
+
+        <div class="ts-line-mt" id="llm-ts"></div>
+      </div>
+    </div>
+
+    <!-- ══ SEND SIGNAL ══ -->
+    <div id="page-send" class="page">
+      <h1>Send Signal</h1>
+      <p class="sub">PAID subscribers get signals instantly · FREE subscribers get a 2-hour delayed copy</p>
+
+      <div class="card d-none" id="prob-card">
+        <div class="card-title">AI Win Probability</div>
+        <div class="prob-row">
+          <div class="prob-val" id="prob-val">—</div>
+          <div class="prob-bar-wrap">
+            <div class="bar"><div class="bar-fill bull-fill" id="prob-fill" style="width:0%"></div></div>
+            <div class="prob-hint">Based on historical signal outcomes (needs 10+ resolved trades)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Signal Details</div>
+        <form id="sig-form">
+          <div class="fg">
+            <div><label for="f-title">Title</label><input id="f-title" placeholder="e.g. BTC Breakout Setup" required/></div>
+            <div><label for="f-asset">Asset / Pair</label><input id="f-asset" placeholder="BTCUSDT" required/></div>
+            <div>
+              <label for="f-dir">Direction</label>
+              <select id="f-dir" aria-label="Direction">
+                <option value="BUY">🟢 BUY (Long)</option>
+                <option value="SELL">🔴 SELL (Short)</option>
+              </select>
+            </div>
+            <div><label for="f-entry">Entry Price</label><input id="f-entry" type="number" step="any" placeholder="65000" required/></div>
+            <div><label for="f-tp">Take Profit</label><input id="f-tp" type="number" step="any" placeholder="68000" required/></div>
+            <div><label for="f-sl">Stop Loss</label><input id="f-sl" type="number" step="any" placeholder="63500" required/></div>
+          </div>
+          <div class="mt-12"><label for="f-notes">Notes (optional)</label><textarea id="f-notes" placeholder="e.g. FVG fill at support, volume confirmation…"></textarea></div>
+          <div class="send-btn-row">
+            <button type="button" class="btn gh" onclick="previewAI()">🤖 AI Preview</button>
+            <button type="submit" class="btn p">📡 Broadcast Signal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ══ HISTORY ══ -->
+    <div id="page-history" class="page">
+      <h1>Signal History</h1>
+      <p class="sub">All broadcast signals — mark W/L to train the AI model</p>
+      <div class="card">
+        <div class="hist-header">
+          <div class="card-title m-0">Recent Signals</div>
+          <button type="button" class="btn gh sm" onclick="loadHistory()">↻ Refresh</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Title</th><th>Asset</th><th>Dir</th><th>Entry</th><th>TP</th><th>SL</th><th>AI%</th><th>Sent</th><th>Time</th><th>Outcome</th></tr></thead>
+            <tbody id="hist-body"><tr><td colspan="11" class="text-center col-muted p-28">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SUBSCRIBERS ══ -->
+    <div id="page-subscribers" class="page">
+      <h1>Subscribers</h1>
+      <p class="sub">PAID = instant delivery · FREE = 2-hour delay</p>
+
+      <!-- stats rendered below in #sub-stats-row -->
+
+      <div class="card card-amber">
+        <div class="card-title title-amber">⚡ Quick Setup — Telegram (Works Now)</div>
+        <p class="card-hint">
+          1. Open Telegram → search <strong>@RumedominicBot</strong> → send <code>/start</code><br>
+          2. Click "Detect My Chat ID" below — you'll be added automatically as a PAID subscriber.<br>
+          3. Done! Signals will arrive on Telegram instantly.
+        </p>
+        <div class="btn-row">
+          <button class="btn p" onclick="detectTelegram()">🔍 Detect My Chat ID</button>
+          <a href="https://t.me/RumedominicBot" target="_blank" rel="noopener noreferrer" class="btn gh">Open @RumedominicBot ↗</a>
+        </div>
+        <div id="tg-detect-result" class="d-none tg-result"></div>
+      </div>
+
+      <!-- Revenue Dashboard -->
+      <div class="row" id="sub-stats-row">
+        <div class="stat"><div class="stat-label">Total</div><div class="stat-val" id="st-total">—</div></div>
+        <div class="stat"><div class="stat-label">FREE</div><div class="stat-val col-muted" id="st-free">—</div></div>
+        <div class="stat"><div class="stat-label">BASIC</div><div class="stat-val col-cyan" id="st-basic">—</div></div>
+        <div class="stat"><div class="stat-label">PRO</div><div class="stat-val col-blue" id="st-pro">—</div></div>
+        <div class="stat"><div class="stat-label">VIP</div><div class="stat-val col-amber" id="st-vip">—</div></div>
+        <div class="stat"><div class="stat-label">Revenue / Month</div><div class="stat-val col-green" id="st-rev">—</div></div>
+        <div class="stat"><div class="stat-label">Signals Today</div><div class="stat-val" id="st-today">—</div></div>
+        <div class="stat"><div class="stat-label">Expiring Soon</div><div class="stat-val col-red" id="st-exp">—</div></div>
+      </div>
+
+      <!-- Add Subscriber -->
+      <div class="card">
+        <div class="card-title">Add / Update Subscriber</div>
+        <form id="sub-form">
+          <div class="grid-3">
+            <div><label>Name</label><input id="sub-name" placeholder="John Doe"/></div>
+            <div><label>Phone (WhatsApp)</label><input id="sub-phone" placeholder="+44740283xxxx"/></div>
+            <div><label>Telegram ID / Username</label><input id="sub-tgid" placeholder="1616796535 or @user"/></div>
+          </div>
+          <div class="grid-4 mt-12">
+            <div>
+              <label>Primary Channel</label>
+              <select id="sub-ch" aria-label="Channel">
+                <option value="telegram">✈️ Telegram</option>
+                <option value="whatsapp">📱 WhatsApp</option>
+              </select>
+            </div>
+            <div>
+              <label>Tier</label>
+              <select id="sub-tier" aria-label="Tier" onchange="updateRate()">
+                <option value="FREE">FREE — 2h delay · $0</option>
+                <option value="BASIC">BASIC — Instant · $10/mo</option>
+                <option value="PRO">PRO — Instant · $25/mo</option>
+                <option value="VIP">VIP — Instant · $50/mo</option>
+              </select>
+            </div>
+            <div>
+              <label>Payment Status</label>
+              <select id="sub-pstatus" aria-label="Payment status">
+                <option value="FREE">FREE</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="PENDING">PENDING</option>
+                <option value="EXPIRED">EXPIRED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </div>
+            <div>
+              <label>Expiry Date</label>
+              <input id="sub-expires" type="date" placeholder="yyyy-mm-dd"/>
+            </div>
+          </div>
+          <div class="mt-12">
+            <label>Notes (optional)</label>
+            <input id="sub-notes" placeholder="Payment ref, source, etc."/>
+          </div>
+          <div class="btn-row mt-14">
+            <button type="submit" class="btn g">＋ Add Subscriber</button>
+            <span id="sub-rate-preview" class="rate-preview"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Subscriber List -->
+      <div class="card">
+        <div class="list-header">
+          <div class="card-title m-0">Subscriber List</div>
+          <div class="sub-filter-row">
+            <select id="sub-filter-tier" aria-label="Filter tier" onchange="loadSubs()" class="w-140">
+              <option value="">All Tiers</option>
+              <option value="FREE">FREE</option>
+              <option value="BASIC">BASIC</option>
+              <option value="PRO">PRO</option>
+              <option value="VIP">VIP</option>
+            </select>
+            <button class="btn gh sm" onclick="runExpireCheck()">⏰ Check Expiry</button>
+            <a href="/broadcast/subscribers/export" class="btn gh sm" download>⬇️ Export CSV</a>
+            <button class="btn gh sm" onclick="loadSubs()">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Name</th><th>Phone</th><th>Telegram ID</th>
+                <th>Channel</th><th>Tier</th><th>Status</th>
+                <th>Rate/mo</th><th>Expires</th><th>Joined</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sub-body">
+              <tr><td colspan="11" class="text-center col-muted p-28">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ AUTO SCANNER ══ -->
+    <div id="page-auto" class="page">
+      <h1>🚀 Autonomous Scanner</h1>
+      <p class="sub">Scans 20 pairs every 15 min · 5-LLM consensus · Auto-sends to WhatsApp when confidence &gt; 60%</p>
+
+      <div class="row" id="auto-stats">
+        <div class="stat"><div class="stat-label">Status</div><div class="stat-val stat-val-sm" id="auto-status">⏳ Loading…</div></div>
+        <div class="stat"><div class="stat-label">Scan Interval</div><div class="stat-val" id="auto-interval">15 min</div></div>
+        <div class="stat"><div class="stat-label">Pairs Watched</div><div class="stat-val" id="auto-pairs">20</div></div>
+        <div class="stat"><div class="stat-label">On Cooldown</div><div class="stat-val" id="auto-cooldown">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="auto-ctrl-row">
+          <div>
+            <div class="card-title auto-scan-title">Manual Scan Trigger</div>
+            <p class="hint-text m-0">Force run one full scan cycle now (all 20 pairs + LLM). Takes ~2 min.</p>
+          </div>
+          <div class="scan-btn-pair">
+            <button class="btn p" onclick="triggerScan(true)">🧠 Full Scan (with LLM)</button>
+            <button class="btn" onclick="triggerScan(false)">⚡ Quick Scan (tech only)</button>
+          </div>
+        </div>
+        <div id="auto-scan-result" class="d-none scan-result"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Watchlist &amp; Cooldown Status</div>
+        <p class="card-hint">Same pair won't fire twice within 90 min. Green = ready to scan.</p>
+        <div id="auto-watchlist" class="watchlist-grid">
+          <div class="hint-text">Loading…</div>
+        </div>
+        <button class="btn btn-mt" onclick="loadAutoStatus()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- ══ AI MODEL ══ -->
+    <div id="page-ml" class="page">
+      <h1>AI Model</h1>
+      <p class="sub">Self-training RandomForest — learns from every WIN/LOSS you record</p>
+
+      <div class="row">
+        <div class="stat"><div class="stat-label">Status</div><div class="stat-val stat-val-md" id="ml-st">—</div></div>
+        <div class="stat"><div class="stat-label">CV Accuracy</div><div class="stat-val col-green" id="ml-acc">—</div></div>
+        <div class="stat"><div class="stat-label">Samples</div><div class="stat-val" id="ml-n">—</div></div>
+        <div class="stat"><div class="stat-label">W / L</div><div class="stat-val" id="ml-wl">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Manual Retrain</div>
+        <p class="card-hint">Model retrains automatically after each outcome. Needs 10+ resolved signals to start.</p>
+        <button type="button" class="btn p" onclick="retrain()">🔄 Retrain Now</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Record Signal Outcome</div>
+        <div class="fg">
+          <div><label for="oc-id">Signal ID</label><input id="oc-id" type="number" placeholder="3"/></div>
+          <div>
+            <label for="oc-val">Outcome</label>
+            <select id="oc-val" aria-label="Outcome">
+              <option value="WIN">✅ WIN</option>
+              <option value="LOSS">❌ LOSS</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-12"><button type="button" class="btn g" onclick="recordOutcome()">✓ Record &amp; Retrain</button></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+<div id="toast"></div>
+
+<script>
+// ── Navigation ────────────────────────────────────────────────────────────────
+function nav(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'history')     loadHistory();
+  if (name === 'subscribers') loadSubs();
+  if (name === 'ml')          loadML();
+  if (name === 'llm')         loadLLMModels();
+  if (name === 'auto')        loadAutoStatus();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = '', 3200);
+}
+
+// ── API ───────────────────────────────────────────────────────────────────────
+async function api(path, opts={}) {
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = j.detail;
+    const msg = Array.isArray(d) ? d.map(e => e.msg || JSON.stringify(e)).join(' · ')
+      : (typeof d === 'string' ? d : j.error || `HTTP ${r.status}`);
+    throw new Error(msg);
+  }
+  return j;
+}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmt(n,d=2){return n!=null?Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):'—'}
+function pct(n){return n!=null?Number(n).toFixed(1)+'%':'—'}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIVE SCANNER
+// ═══════════════════════════════════════════════════════════════════
+let _autoT = null;
+
+function toggleAuto() {
+  const btn = document.getElementById('sc-auto');
+  if (_autoT) {
+    clearInterval(_autoT); _autoT = null;
+    btn.textContent = '⏱ Auto 60s';
+    btn.className = 'btn gh';
+  } else {
+    runScan();
+    _autoT = setInterval(runScan, 60000);
+    btn.textContent = '⏹ Stop Auto';
+    btn.className = 'btn a';
+  }
+}
+
+async function runScan() {
+  const sym  = (document.getElementById('sc-sym').value.trim() || 'BTCUSDT').toUpperCase().replace('/', '');
+  const intv = document.getElementById('sc-int').value;
+  const minc = document.getElementById('sc-min').value || 60;
+  const bc   = document.getElementById('sc-bc').checked;
+
+  document.getElementById('sc-loading').style.display = '';
+  document.getElementById('sc-out').style.display     = 'none';
+  document.getElementById('sc-err').style.display     = 'none';
+  document.getElementById('sc-run').disabled          = true;
+
+  try {
+    const data = await api(`/analyze/${sym}?interval=${intv}&min_confidence=${minc}`);
+    renderScan(data, sym, intv);
+    document.getElementById('sc-out').style.display = '';
+
+    // Auto-broadcast when signal fires
+    if (bc && data.fired) {
+      const sig = data.signal || {};
+      const analysis = data.analysis || {};
+      try {
+        const bres = await api('/broadcast/signal', {method:'POST', body: JSON.stringify({
+          title:       `Scanner — ${sym} ${sig.direction || analysis.direction}`,
+          asset:       sym,
+          direction:   sig.direction || analysis.direction,
+          entry_price: sig.entry_price || analysis.price,
+          target:      sig.take_profit_2 || sig.take_profit_1 || sig.entry_price,
+          stop_loss:   sig.stop_loss || sig.entry_price,
+          notes:       `Auto-scan bull=${(analysis.bull_score||0).toFixed(0)} bear=${(analysis.bear_score||0).toFixed(0)} conf=${(analysis.confidence||0).toFixed(1)}%`,
+        })});
+        toast(`✅ Signal #${bres.signal_id} sent to ${bres.queued_for} subscriber(s)!`, 'ok');
+      } catch(be) { toast('Broadcast error: ' + be.message, 'err'); }
+    }
+  } catch(e) {
+    const el = document.getElementById('sc-err');
+    el.textContent = '⚠ ' + e.message;
+    el.style.display = '';
+  } finally {
+    document.getElementById('sc-loading').style.display = 'none';
+    document.getElementById('sc-run').disabled = false;
+  }
+}
+
+function renderScan(data, sym, intv) {
+  const a   = data.analysis || {};
+  const sig = data.signal || {};
+  const fired = data.fired;
+  // Store for AI Preview auto-fill
+  window._lastScan = {
+    entry_price:  sig.entry_price || a.price,
+    take_profit_1: sig.take_profit_1,
+    take_profit_2: sig.take_profit_2,
+    target:       sig.target,
+    stop_loss:    sig.stop_loss,
+    direction:    a.direction || sig.direction,
+  };
+  const dir = a.direction || sig.direction || 'HOLD';
+  const conf = a.confidence ?? 0;
+  const bull = a.bull_score ?? 0;
+  const bear = a.bear_score ?? 0;
+  const price = a.price ?? sig.entry_price;
+
+  const box = document.getElementById('sc-box');
+  box.className = 'sc-box ' + (fired ? (dir==='BUY'?'bull':'bear') : 'hold');
+
+  document.getElementById('sc-pair').textContent = `${sym} · ${intv} · $${fmt(price)}`;
+  const dEl = document.getElementById('sc-dir');
+  dEl.textContent = fired ? dir : dir + ' — Watching';
+  dEl.className = 'sc-dir ' + (dir==='BUY'?'bull-c':'bear-c');
+  document.getElementById('sc-pct').textContent = pct(conf);
+  document.getElementById('sc-pct').className = dir==='BUY'?'bull-c':'bear-c';
+  document.getElementById('sc-fire-badge').textContent = fired ? '✅ Signal Fired' : '⏳ Below threshold';
+
+  const max = Math.max(bull, bear, 20);
+  document.getElementById('sc-bull').textContent = bull.toFixed(0);
+  document.getElementById('sc-bear').textContent = bear.toFixed(0);
+  document.getElementById('sc-bull-bar').style.width = Math.min(bull/max*100,100)+'%';
+  document.getElementById('sc-bear-bar').style.width = Math.min(bear/max*100,100)+'%';
+
+  const lvl = document.getElementById('sc-levels');
+  if (fired && sig.entry_price) {
+    lvl.style.display = '';
+    document.getElementById('lv-e').textContent  = fmt(sig.entry_price,4);
+    document.getElementById('lv-sl').textContent = fmt(sig.stop_loss,4);
+    document.getElementById('lv-t1').textContent = fmt(sig.take_profit_1,4);
+    document.getElementById('lv-t2').textContent = fmt(sig.take_profit_2,4);
+    document.getElementById('lv-t3').textContent = fmt(sig.take_profit_3,4);
+    document.getElementById('lv-rr').textContent = (sig.risk_reward||'—') + ':1';
+    document.getElementById('lv-atr').textContent = fmt(sig.atr,4);
+  } else {
+    lvl.style.display = 'none';
+  }
+  document.getElementById('sc-reason').textContent = data.reason ? '⚠ ' + data.reason : '';
+
+  const snap = a.indicators_snapshot || {};
+  buildIndGrid('sc-inds', snap);
+  buildBreakdown('sc-bk', a.breakdown || {});
+  document.getElementById('sc-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LLM CONSENSUS
+// ═══════════════════════════════════════════════════════════════════
+
+async function loadLLMModels() {
+  const el = document.getElementById('llm-model-list');
+  try {
+    const d = await api('/llm/models');
+    const models   = d.models || [];
+    const active   = d.active || [];
+    const inactive = d.inactive || [];
+    const roleColors = {TRAIN:'var(--blue)',TEST:'var(--purple)',VALIDATE:'var(--amber)'};
+    const items = models.map(m => {
+      const isActive = active.includes(m.name);
+      const roleC = roleColors[m.role] || 'var(--muted)';
+      return `<span class="model-item">
+        <span class="${isActive?'col-green':'col-muted'}">${isActive?'✅':'○'} ${esc(m.name)}</span>
+        ${m.role?`<span class="role-badge" style="color:${roleC};border-color:${roleC}">${m.role}</span>`:''}
+      </span>`;
+    });
+    el.innerHTML = `<div class="model-list-wrap">${items.join('')}</div>
+      <div class="model-list-footer">${active.length} active · ${inactive.length} not configured — add keys to .env</div>`;
+  } catch(e) {
+    el.textContent = 'Could not load model status: ' + e.message;
+  }
+}
+
+async function runLLM() {
+  const sym  = (document.getElementById('llm-sym').value.trim() || 'BTCUSDT').toUpperCase().replace('/', '');
+  const intv = document.getElementById('llm-int').value;
+  const bc   = document.getElementById('llm-bc').checked;
+
+  document.getElementById('llm-loading').style.display = '';
+  document.getElementById('llm-out').style.display     = 'none';
+  document.getElementById('llm-err').style.display     = 'none';
+  document.getElementById('llm-run').disabled          = true;
+
+  try {
+    let url = `/llm/analyze/${sym}?interval=${intv}&min_confidence=0`;
+    const data = await api(url);
+
+    if (bc && data.fired) {
+      const sig = data.technical?.signal || {};
+      await api('/broadcast/signal', {method:'POST', body: JSON.stringify({
+        title:       `AI Consensus — ${sym} ${data.combined_direction}`,
+        asset:       sym,
+        direction:   data.combined_direction,
+        entry_price: sig.entry_price || data.technical?.analysis?.price,
+        target:      sig.take_profit_2 || sig.take_profit_1 || sig.entry_price,
+        stop_loss:   sig.stop_loss || sig.entry_price,
+        notes:       `LLM Consensus ${data.combined_confidence}% · ${data.llm?.consensus?.active_models} models agreed`,
+      })});
+      toast(`Signal queued for all subscribers!`, 'ok');
+    }
+
+    renderLLM(data, sym, intv);
+    document.getElementById('llm-out').style.display = '';
+  } catch(e) {
+    const el = document.getElementById('llm-err');
+    el.textContent = '⚠ ' + e.message;
+    el.style.display = '';
+  } finally {
+    document.getElementById('llm-loading').style.display = 'none';
+    document.getElementById('llm-run').disabled = false;
+  }
+}
+
+function renderLLM(data, sym, intv) {
+  const dir  = data.combined_direction || 'HOLD';
+  const conf = data.combined_confidence || 0;
+  const con  = data.llm?.consensus || {};
+  const ind  = data.llm?.individual || {};
+  const tech = data.technical?.analysis || {};
+
+  // Consensus box
+  const cbox = document.getElementById('llm-consensus-box');
+  cbox.style.borderColor = dir==='BUY'?'var(--green)':dir==='SELL'?'var(--red)':'var(--amber)';
+
+  const cdEl = document.getElementById('llm-cd');
+  cdEl.textContent = dir;
+  cdEl.className = dir==='BUY'?'bull-c':dir==='SELL'?'bear-c':'neut-c';
+  document.getElementById('llm-cc').textContent = pct(conf);
+  document.getElementById('llm-ag').textContent = (con.agreement||0)+'%';
+  document.getElementById('llm-active-ct').textContent = `${con.active_models||0} of ${con.total_models||5} models`;
+
+  const alignMap = {aligned:'✅ Technical & LLM aligned', conflict:'⚠ Mixed signals — reduce size', llm_cautious:'⏳ LLM cautious — wait for confirmation'};
+  document.getElementById('llm-align').textContent = alignMap[data.alignment] || data.alignment || '';
+
+  // Vote pills
+  const votes = con.votes || {};
+  document.getElementById('llm-votes').innerHTML = [
+    votes.BUY  ? `<span class="vote-pill vpbuy">BUY ×${votes.BUY}</span>`  : '',
+    votes.SELL ? `<span class="vote-pill vpsell">SELL ×${votes.SELL}</span>` : '',
+    votes.HOLD ? `<span class="vote-pill vphold">HOLD ×${votes.HOLD}</span>` : '',
+  ].join('');
+
+  // Technical indicators
+  buildIndGrid('llm-tech-inds', tech.indicators_snapshot || {});
+
+  // LLM cards
+  const llmCards = document.getElementById('llm-cards');
+  llmCards.innerHTML = Object.entries(ind).map(([name, r]) => {
+    const roleColors = {TRAIN:'var(--blue)',TEST:'var(--purple)',VALIDATE:'var(--amber)'};
+    const roleColor  = roleColors[r.role] || 'var(--muted)';
+    const roleBadge  = r.role ? `<span class="role-badge" style="font-weight:700;color:${roleColor};border-color:${roleColor}">${r.role}</span>` : '';
+    if (r.skipped) return `<div class="llm-card"><div class="llm-name"><span>${esc(name)} ${roleBadge}</span></div><div class="llm-skip">No API key — add ${r.reason?.split(' ').pop() || 'key'} to .env</div></div>`;
+    if (r.error)   return `<div class="llm-card"><div class="llm-name"><span>${esc(name)} ${roleBadge}</span></div><div class="llm-skip llm-skip-err">Error: ${esc(r.error)}</div></div>`;
+    const v   = (r.verdict||'HOLD').toUpperCase();
+    const vc  = v==='BUY'?'bull-c':v==='SELL'?'bear-c':'neut-c';
+    const factors = (r.key_factors||[]).map(f=>`<li>${esc(f)}</li>`).join('');
+    return `<div class="llm-card">
+      <div class="llm-name"><span>${esc(name)} ${roleBadge}</span><span class="llm-name-conf">${r.confidence||0}% conf</span></div>
+      <div class="llm-verdict ${vc}">${v}</div>
+      <div class="llm-conf">Confidence: ${r.confidence||0}%</div>
+      <div class="llm-summary">${esc(r.summary||'')}</div>
+      ${factors ? `<ul class="llm-factors">${factors}</ul>` : ''}
+      ${r.risk_note ? `<div class="llm-risk">⚠ ${esc(r.risk_note)}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('llm-ts').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SHARED RENDER HELPERS
+// ═══════════════════════════════════════════════════════════════════
+
+function buildIndGrid(targetId, snap) {
+  const grid = document.getElementById(targetId);
+  if (!grid) return;
+  const cards = [
+    {n:'RSI (14)',        v:snap.rsi?.toFixed(1),    s:snap.rsi_zone,                     c:rsiC(snap.rsi)},
+    {n:'MACD',           v:snap.macd_bias?.toUpperCase(), s:snap.macd_cross||'no cross',  c:snap.macd_bias==='bullish'?'bull-c':'bear-c'},
+    {n:'Bollinger %B',   v:snap.bb_pct_b?.toFixed(3), s:snap.bb_position,                c:bbC(snap.bb_pct_b)},
+    {n:'MA Stack',       v:snap.ma_bias?.toUpperCase(), s:'EMA 9/21/50/200',              c:snap.ma_bias==='bullish'?'bull-c':snap.ma_bias==='bearish'?'bear-c':'neut-c'},
+    {n:'FVG',            v:snap.fvg_type?.toUpperCase(), s:'Fair Value Gap',              c:snap.fvg_type==='bullish'?'bull-c':snap.fvg_type==='bearish'?'bear-c':'neut-c'},
+    {n:'SMC Zone',       v:snap.smc_zone?.toUpperCase(), s:'OB: '+(snap.smc_ob||'none'), c:snap.smc_zone==='discount'?'bull-c':snap.smc_zone==='premium'?'bear-c':'neut-c'},
+    {n:'BOS / CHoCH',    v:snap.smc_bos===1?'BULL BOS':snap.smc_bos===-1?'BEAR BOS':'NONE', s:'Structure break', c:snap.smc_bos===1?'bull-c':snap.smc_bos===-1?'bear-c':'neut-c'},
+    {n:'Fibonacci',      v:snap.fib_conf?'CONFLUENCE':'NONE', s:'Key fib touch',          c:snap.fib_conf?'bull-c':'neut-c'},
+    {n:'Support/Resist', v:snap.near_sr?'NEAR LEVEL':'—',  s:'Proximity check',           c:snap.near_sr?'neut-c':'neut-c'},
+    {n:'Price Action',   v:(snap.pa_pattern||'none').toUpperCase().replace(/_/g,' '), s:'Candle pattern', c:paC(snap.pa_pattern)},
+    {n:'Volume',         v:snap.vol_spike?'SPIKE':'NORMAL', s:'vs 20-bar avg',            c:snap.vol_spike?'bull-c':'neut-c'},
+  ];
+  grid.innerHTML = cards.map(c=>`
+    <div class="ind-card">
+      <div class="ind-name">${c.n}</div>
+      <div class="ind-val ${c.c}">${c.v||'—'}</div>
+      <div class="ind-sub">${c.s||''}</div>
+    </div>`).join('');
+}
+
+function buildBreakdown(targetId, bk) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  const labels = {ma:'MA Stack',rsi:'RSI',macd:'MACD',bollinger:'Bollinger',fvg:'FVG',smc:'SMC',fibonacci:'Fibonacci',sr:'S/R',price_action:'Price Action',volume:'Volume'};
+  const max = Math.max(...Object.values(bk).map(v=>(typeof v==='object'?Math.abs(v?.pts||0):0)),1);
+  el.innerHTML = Object.entries(bk).map(([k,v])=>{
+    const pts = v?.pts??0;
+    const col = pts>0?'var(--green)':pts<0?'var(--red)':'var(--muted)';
+    const sig = v?.signal||v?.ob||'';
+    const bw  = Math.min(Math.abs(pts)/max*100,100);
+    const bc  = pts>0?'var(--green)':pts<0?'var(--red)':'var(--muted)';
+    return `<div class="bk-item">
+      <span>${labels[k]||k} <span class="label-xs">${esc(sig)}</span></span>
+      <span class="bk-right">
+        <div class="bk-bar"><div class="bk-bar-fill" style="width:${bw}%;background:${bc}"></div></div>
+        <span class="bk-pts" style="color:${col}">${pts>0?'+':''}${pts}</span>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function rsiC(v){return v==null?'neut-c':v<35?'bull-c':v>65?'bear-c':'neut-c'}
+function bbC(v){return v==null?'neut-c':v<0.2?'bull-c':v>0.8?'bear-c':'neut-c'}
+function paC(p){if(!p)return 'neut-c';if(p.includes('bullish')||p==='hammer')return 'bull-c';if(p.includes('bearish')||p==='shooting_star')return 'bear-c';return 'neut-c'}
+
+// ═══════════════════════════════════════════════════════════════════
+// SEND SIGNAL
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('sig-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('[type=submit]');
+  btn.disabled = true;
+  try {
+    const body = {
+      title:       document.getElementById('f-title').value.trim(),
+      asset:       document.getElementById('f-asset').value.trim().toUpperCase(),
+      direction:   document.getElementById('f-dir').value,
+      entry_price: parseFloat(document.getElementById('f-entry').value),
+      target:      parseFloat(document.getElementById('f-tp').value),
+      stop_loss:   parseFloat(document.getElementById('f-sl').value),
+      notes:       document.getElementById('f-notes').value.trim()||null,
+    };
+    const res = await api('/broadcast/signal',{method:'POST',body:JSON.stringify(body)});
+    toast(`✅ Signal #${res.signal_id} queued for ${res.queued_for} subscriber(s)`,'ok');
+    e.target.reset();
+    document.getElementById('prob-card').style.display='none';
+  } catch(e){ toast('Error: '+e.message,'err'); }
+  finally { btn.disabled = false; }
+});
+
+async function previewAI() {
+  let entry = parseFloat(document.getElementById('f-entry').value);
+  let tp    = parseFloat(document.getElementById('f-tp').value);
+  let sl    = parseFloat(document.getElementById('f-sl').value);
+  const dir = document.getElementById('f-dir').value;
+  // Auto-fill from last scan result if form is empty
+  if ((!entry||!tp||!sl) && window._lastScan) {
+    const s = window._lastScan;
+    entry = entry || s.entry_price;
+    tp    = tp    || s.take_profit_2 || s.take_profit_1 || s.target;
+    sl    = sl    || s.stop_loss;
+    if (entry) document.getElementById('f-entry').value = entry;
+    if (tp)    document.getElementById('f-tp').value    = tp;
+    if (sl)    document.getElementById('f-sl').value    = sl;
+  }
+  if (!entry||!tp||!sl){
+    toast('Fill Entry, TP and SL in the form — or run a scan first','err');
+    return;
+  }
+  try {
+    const res = await api(`/ml/prediction?direction=${dir}&entry_price=${entry}&target=${tp}&stop_loss=${sl}`);
+    if (res.win_prob===null){
+      document.getElementById('prob-val').textContent = 'No data';
+      document.getElementById('prob-fill').style.width = '40%';
+      document.getElementById('prob-card').style.display='';
+      toast('AI model not yet trained — needs 10+ resolved trades. Showing default.','err');
+      return;
+    }
+    const p = Math.round(res.win_prob*100);
+    document.getElementById('prob-val').textContent = p+'%';
+    const fill = document.getElementById('prob-fill');
+    fill.style.width = p+'%';
+    fill.style.background = p>=60?'var(--green)':p>=40?'var(--amber)':'var(--red)';
+    document.getElementById('prob-card').style.display='';
+  } catch(e){ toast('AI preview: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════════════════════
+async function loadHistory() {
+  const tbody = document.getElementById('hist-body');
+  tbody.innerHTML='<tr><td colspan="11" class="text-center col-muted p-24">Loading…</td></tr>';
+  try {
+    const list = await api('/broadcast/signals');
+    if (!list.length){tbody.innerHTML='<tr><td colspan="11" class="text-center col-muted p-24">No signals yet</td></tr>';return}
+    tbody.innerHTML = list.map(s=>{
+      const dir  = `<span class="badge ${s.direction==='BUY'?'bb':'bs'}">${s.direction}</span>`;
+      const sent = s.dispatched?'<span class="badge bsnt">Sent</span>':'<span class="badge bpnd">Pending</span>';
+      const prob = s.ml_win_prob!=null?Math.round(s.ml_win_prob*100)+'%':'—';
+      const ts   = (s.created_at||'').slice(0,16).replace('T',' ');
+      return `<tr>
+        <td>${s.id}</td><td>${esc(s.title)}</td><td><b>${esc(s.asset)}</b></td>
+        <td>${dir}</td><td>${fmt(s.entry_price,4)}</td><td>${fmt(s.target,4)}</td><td>${fmt(s.stop_loss,4)}</td>
+        <td>${prob}</td><td>${sent}</td>
+        <td class="td-ts">${ts}</td>
+        <td class="td-actions">
+          <button type="button" class="btn gh sm col-green" onclick="markOut(${s.id},'WIN')">W</button>
+          <button type="button" class="btn gh sm col-red ml-4" onclick="markOut(${s.id},'LOSS')">L</button>
+          <button type="button" class="btn p sm ml-4 fs-10" onclick="forceSend(${s.id})">📤</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e){ tbody.innerHTML=`<tr><td colspan="11" class="text-center col-red p-16">${esc(e.message)}</td></tr>`; }
+}
+
+async function markOut(id, outcome) {
+  try {
+    await api(`/broadcast/signal/${id}/outcome`,{method:'POST',body:JSON.stringify({outcome})});
+    toast(`Signal #${id} → ${outcome}. Model retraining…`,'ok');
+    loadHistory();
+  } catch(e){ toast('Error: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SUBSCRIBERS
+// ═══════════════════════════════════════════════════════════════════
+const TIER_RATES = {FREE:0, BASIC:10, PRO:25, VIP:50};
+const TIER_COLORS = {FREE:'var(--muted)', BASIC:'var(--cyan)', PRO:'var(--blue)', VIP:'var(--amber)'};
+const STATUS_COLORS = {FREE:'var(--muted)', ACTIVE:'var(--green)', PENDING:'var(--amber)', EXPIRED:'var(--red)', CANCELLED:'var(--red)'};
+
+function tierBadge(t) {
+  const c = TIER_COLORS[t] || 'var(--muted)';
+  return `<span class="tier-badge" style="color:${c}">${t||'FREE'}</span>`;
+}
+function statusBadge(s) {
+  const c = STATUS_COLORS[s] || 'var(--muted)';
+  return `<span class="tier-badge" style="color:${c}">${s||'—'}</span>`;
+}
+
+function updateRate() {
+  const tier = document.getElementById('sub-tier').value;
+  const rate = TIER_RATES[tier] || 0;
+  document.getElementById('sub-rate-preview').textContent = rate > 0 ? `$${rate}/month` : 'Free';
+  const ps = document.getElementById('sub-pstatus');
+  if (tier === 'FREE') ps.value = 'FREE';
+  else if (ps.value === 'FREE') ps.value = 'ACTIVE';
+}
+
+async function loadSubStats() {
+  try {
+    const d = await api('/broadcast/subscribers/stats');
+    document.getElementById('st-total').textContent = d.total;
+    document.getElementById('st-free').textContent  = d.tier_breakdown?.FREE ?? d.free;
+    document.getElementById('st-basic').textContent = d.tier_breakdown?.BASIC ?? 0;
+    document.getElementById('st-pro').textContent   = d.tier_breakdown?.PRO ?? 0;
+    document.getElementById('st-vip').textContent   = d.tier_breakdown?.VIP ?? 0;
+    document.getElementById('st-rev').textContent   = '$' + (d.revenue_month||0).toFixed(2);
+    document.getElementById('st-today').textContent = d.signals_today ?? '—';
+    document.getElementById('st-exp').textContent   = d.expiring_soon ?? 0;
+  } catch(e) { /* stats are non-critical */ }
+}
+
+async function loadSubs() {
+  const tbody = document.getElementById('sub-body');
+  tbody.innerHTML = '<tr><td colspan="11" class="text-center col-muted p-24">Loading…</td></tr>';
+  loadSubStats();
+  try {
+    const tierFilter = document.getElementById('sub-filter-tier')?.value || '';
+    const url = tierFilter ? `/broadcast/subscribers?tier=${tierFilter}` : '/broadcast/subscribers';
+    const list = await api(url);
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="11" class="text-center col-muted p-24">No subscribers yet</td></tr>';
+      return;
+    }
+    const now = new Date().toISOString().slice(0,10);
+    tbody.innerHTML = list.map(s => {
+      const ch     = s.channel === 'whatsapp' ? '📱 WA' : '✈️ TG';
+      const expiry = s.expires_at ? s.expires_at.slice(0,10) : '—';
+      const expCls = s.expires_at && s.expires_at.slice(0,10) <= now ? 'color:var(--red)' : '';
+      const joined = s.joined_at ? s.joined_at.slice(0,10) : '—';
+      return `<tr>
+        <td>${s.id}</td>
+        <td>${esc(s.name||'—')}</td>
+        <td class="td-sub">${esc(s.phone||'—')}</td>
+        <td class="td-sub">${esc(s.telegram_id||'—')}</td>
+        <td>${ch}</td>
+        <td>${tierBadge(s.tier)}</td>
+        <td>${statusBadge(s.payment_status)}</td>
+        <td class="td-rev">${s.monthly_rate > 0 ? '$'+s.monthly_rate : '—'}</td>
+        <td class="label-xs${expCls?' col-red':''}">${expiry}</td>
+        <td class="label-xs col-muted">${joined}</td>
+        <td class="td-actions">
+          <button class="btn gh sm" onclick="editSub(${s.id})" title="Edit">✏️</button>
+          <button class="btn gh sm ml-4" onclick="removeSub(${s.id})" title="Deactivate">🚫</button>
+          <button class="btn r sm ml-4" onclick="deleteSub(${s.id})" title="Delete forever">🗑</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="11" class="col-red text-center p-16">${esc(e.message)}</td></tr>`;
+  }
+}
+
+document.getElementById('sub-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const ch      = document.getElementById('sub-ch').value;
+  const phone   = document.getElementById('sub-phone').value.trim() || null;
+  const tgid    = document.getElementById('sub-tgid').value.trim() || null;
+  // Primary contact = telegram_id if telegram, phone if whatsapp
+  const contact = ch === 'telegram' ? (tgid || phone) : (phone || tgid);
+  if (!contact) { toast('Enter a phone number or Telegram ID', 'err'); return; }
+
+  const expiresRaw = document.getElementById('sub-expires').value;
+  const expiresISO = expiresRaw ? new Date(expiresRaw).toISOString() : null;
+
+  try {
+    const r = await api('/broadcast/subscribers', {
+      method: 'POST',
+      body: JSON.stringify({
+        name:           document.getElementById('sub-name').value.trim() || null,
+        contact,
+        channel:        ch,
+        phone,
+        telegram_id:    tgid,
+        tier:           document.getElementById('sub-tier').value,
+        payment_status: document.getElementById('sub-pstatus').value,
+        expires_at:     expiresISO,
+        notes:          document.getElementById('sub-notes').value.trim() || null,
+      }),
+    });
+    toast(`✅ Subscriber #${r.subscriber_id} added!`, 'ok');
+    e.target.reset();
+    document.getElementById('sub-rate-preview').textContent = '';
+    loadSubs();
+  } catch(e) { toast('Error: ' + e.message, 'err'); }
+});
+
+function editSub(id) {
+  // Inline edit: prompt for tier change (quick upgrade/downgrade)
+  const newTier = prompt('Change tier (FREE / BASIC / PRO / VIP):');
+  if (!newTier) return;
+  const expiryStr = prompt('Set expiry date (YYYY-MM-DD) or blank for none:');
+  const body = { tier: newTier.toUpperCase() };
+  if (expiryStr) body.expires_at = new Date(expiryStr).toISOString();
+  api(`/broadcast/subscribers/${id}`, { method:'PUT', body:JSON.stringify(body) })
+    .then(() => { toast('Updated', 'ok'); loadSubs(); })
+    .catch(e => toast('Error: '+e.message, 'err'));
+}
+
+async function removeSub(id) {
+  if (!confirm('Deactivate this subscriber? (They can be re-added)')) return;
+  try {
+    await api('/broadcast/subscribers/'+id, {method:'DELETE'});
+    toast('Deactivated', 'ok');
+    loadSubs();
+  } catch(e) { toast('Error: '+e.message, 'err'); }
+}
+
+async function deleteSub(id) {
+  if (!confirm('Permanently DELETE this subscriber? This cannot be undone.')) return;
+  try {
+    await api('/broadcast/subscribers/'+id+'?hard=true', {method:'DELETE'});
+    toast('Deleted permanently', 'ok');
+    loadSubs();
+  } catch(e) { toast('Error: '+e.message, 'err'); }
+}
+
+async function runExpireCheck() {
+  try {
+    const r = await api('/broadcast/subscribers/expire-check', {method:'POST'});
+    if (r.expired_count > 0) {
+      toast(`⏰ ${r.expired_count} subscriber(s) downgraded to FREE (expired)`, 'ok');
+      loadSubs();
+    } else {
+      toast('No expired subscriptions found', 'ok');
+    }
+  } catch(e) { toast('Expire check error: '+e.message, 'err'); }
+}
+
+async function detectTelegram() {
+  const res = document.getElementById('tg-detect-result');
+  res.classList.remove('d-none');
+  res.innerHTML = '<span class="col-muted">Checking for messages to @RumedominicBot…</span>';
+  try {
+    const upd = await api('/telegram/updates');
+    if (!upd.updates || upd.updates.length === 0) {
+      res.innerHTML = '⚠️ No messages found. Open Telegram, search <strong>@RumedominicBot</strong> and send <code>/start</code>, then click again.';
+      return;
+    }
+    // Auto-subscribe all found users
+    const sub = await api('/telegram/auto-subscribe?tier=PAID', {method:'POST'});
+    if (sub.added > 0) {
+      res.innerHTML = `✅ Added ${sub.added} Telegram subscriber(s):<br>` +
+        sub.subscribers.map(s=>`<strong>${s.name||'User'}</strong> (chat_id: ${s.chat_id})`).join('<br>');
+      toast(`✅ ${sub.added} Telegram subscriber(s) added!`, 'ok');
+      loadSubs();
+    } else {
+      res.innerHTML = `Found ${upd.count} message(s) but already subscribed. <button class="btn gh sm" onclick="forceSend(1)">📤 Send Signal #1 now</button>`;
+    }
+  } catch(e) { res.innerHTML = '<span class="col-red">Error: '+esc(e.message)+'</span>'; }
+}
+
+async function forceSend(signalId) {
+  try {
+    const res = await api(`/broadcast/send-now/${signalId}`, {method:'POST'});
+    if (res.sent > 0) {
+      toast(`✅ Signal #${signalId} sent to ${res.sent}/${res.total} subscriber(s)!`, 'ok');
+    } else {
+      const errs = (res.results||[]).map(r=>r.error).filter(Boolean).join('; ');
+      toast(`❌ Delivery failed: ${errs.slice(0,100)}`, 'err');
+    }
+    loadHistory();
+  } catch(e){ toast('Force send error: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AI MODEL
+// ═══════════════════════════════════════════════════════════════════
+async function loadML() {
+  try {
+    const info = await api('/ml/info');
+    document.getElementById('ml-st').textContent  = info.trained?'✅ Trained':'⏳ Not trained';
+    document.getElementById('ml-acc').textContent = info.cv_accuracy!=null?(info.cv_accuracy*100).toFixed(1)+'%':'—';
+    document.getElementById('ml-n').textContent   = info.samples??'—';
+    document.getElementById('ml-wl').textContent  = info.wins!=null?`${info.wins} / ${info.losses}`:'—';
+  } catch(e){ console.warn(e); }
+}
+
+async function retrain() {
+  try {
+    const res = await api('/ml/train',{method:'POST'});
+    toast(res.trained?`Trained on ${res.samples} samples — CV ${res.cv_accuracy!=null?(res.cv_accuracy*100).toFixed(1)+'%':'N/A'}`:'Not trained: '+res.reason, res.trained?'ok':'err');
+    loadML();
+  } catch(e){ toast('Error: '+e.message,'err'); }
+}
+
+async function recordOutcome() {
+  const id  = document.getElementById('oc-id').value;
+  const val = document.getElementById('oc-val').value;
+  if (!id){toast('Enter a signal ID','err');return}
+  try {
+    await api(`/broadcast/signal/${id}/outcome`,{method:'POST',body:JSON.stringify({outcome:val})});
+    toast(`Signal #${id} → ${val}. Retraining…`,'ok');
+    setTimeout(loadML,1500);
+  } catch(e){ toast('Error: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AUTO SCANNER
+// ═══════════════════════════════════════════════════════════════════
+async function loadAutoStatus() {
+  try {
+    const d = await api('/scanner/status');
+    document.getElementById('auto-interval').textContent = d.scan_interval_minutes + ' min';
+    document.getElementById('auto-pairs').textContent    = d.watchlist_count;
+    document.getElementById('auto-status').innerHTML     = '🟢 <strong>ACTIVE</strong> — scanning every ' + d.scan_interval_minutes + ' min';
+
+    const cs = d.cooldown_status || [];
+    const onCD = cs.filter(x => x.on_cooldown).length;
+    document.getElementById('auto-cooldown').textContent = onCD + ' / ' + cs.length;
+
+    // Build watchlist grid grouped by symbol
+    const bySymbol = {};
+    cs.forEach(x => {
+      if (!bySymbol[x.symbol]) bySymbol[x.symbol] = [];
+      bySymbol[x.symbol].push(x);
+    });
+
+    const grid = document.getElementById('auto-watchlist');
+    grid.innerHTML = Object.entries(bySymbol).map(([sym, tfs]) => {
+      const allReady = tfs.every(t => !t.on_cooldown);
+      const color = allReady ? 'var(--green)' : 'var(--amber)';
+      const tfLabels = tfs.map(t => {
+        const icon = t.on_cooldown ? `⏳ ${t.cooldown_mins}m` : '✅';
+        return `<span class="wl-tf">${t.interval} ${icon}</span>`;
+      }).join(' ');
+      return `<div class="wl-card">
+        <div class="wl-sym" style="color:${color}">${sym}</div>
+        <div class="wl-tfs">${tfLabels}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('auto-status').textContent = '❌ Error: ' + e.message;
+  }
+}
+
+async function triggerScan(withLLM) {
+  const btn = event.target;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = withLLM ? '⏳ Scanning with LLMs (~2 min)…' : '⏳ Quick scanning…';
+  const res = document.getElementById('auto-scan-result');
+  res.classList.remove('d-none');
+  res.innerHTML = '<span class="col-muted">Running scan… please wait.</span>';
+  try {
+    const d = await api('/scanner/run?run_llm=' + withLLM, {method:'POST'});
+    if (d.fired === 0) {
+      res.innerHTML = '<span class="col-muted">✅ Scan complete — no signals fired this cycle. Market is ranging.</span>';
+    } else {
+      const sigs = (d.signals||[]).map(s =>
+        `<div class="sig-card" style="border-left:3px solid ${s.direction==='BUY'?'var(--green)':'var(--red)'}">
+          <strong>${s.symbol}</strong> [${s.interval}] — <strong class="${s.direction==='BUY'?'col-green':'col-red'}">${s.direction}</strong>
+          @ ${fmt(s.entry_price,6)} · conf=${pct(s.confidence)} · SL=${fmt(s.stop_loss,6)}
+          ${s.win_prob!=null?'· Win%='+pct(s.win_prob*100):''}
+          <div class="label-sm mt-4">Signal #${s.signal_id} queued for all subscribers</div>
+        </div>`
+      ).join('');
+      res.innerHTML = `<strong class="col-green">🔥 ${d.fired} signal(s) fired &amp; sent to subscribers!</strong>${sigs}`;
+      toast(`🔥 ${d.fired} signal(s) fired!`, 'ok');
+    }
+    loadAutoStatus();
+  } catch(e) {
+    res.innerHTML = '<span class="col-red">Error: ' + esc(e.message) + '</span>';
+    toast('Scan error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  runScan();
+  loadAutoStatus();
+});
+</script>
+</body>
+</html>

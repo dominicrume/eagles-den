@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ADAM FX — AI Signal Engine</title>
+  <style>
+    /* ── Tokens ────────────────────────────────────────────── */
+    :root {
+      --bg:       #000000;
+      --s1:       #0f0f0f;
+      --s2:       #1a1a1a;
+      --s3:       #242424;
+      --border:   #2a2a2a;
+      --border2:  #383838;
+      --muted:    #555;
+      --sub:      #888;
+      --text:     #e8e8e8;
+      --white:    #ffffff;
+      --blue:     #0a84ff;
+      --green:    #30d158;
+      --red:      #ff453a;
+      --amber:    #ffd60a;
+      --purple:   #bf5af2;
+      --green-bg: #0a1f10;
+      --red-bg:   #1f0a0a;
+      --blue-bg:  #0a101f;
+      --r:        12px;
+      --r-sm:     8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
+                   'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ────────────────────────────────────────────── */
+    .shell { max-width: 880px; margin: 0 auto; padding: 0 20px 80px; }
+
+    /* ── Topbar ─────────────────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+    }
+    .logo { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; color: var(--white); }
+    .logo em { color: var(--blue); font-style: normal; }
+    .logo-sub { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.3px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    /* Pair selector */
+    .pair-select-wrap { position: relative; }
+    .pair-select {
+      appearance: none; background: var(--s2); border: 1px solid var(--border2);
+      color: var(--text); border-radius: var(--r-sm); padding: 7px 28px 7px 12px;
+      font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
+      letter-spacing: 0.5px;
+    }
+    .pair-select:hover { border-color: var(--blue); }
+    .pair-select-wrap::after {
+      content: '▾'; position: absolute; right: 10px; top: 50%;
+      transform: translateY(-50%); pointer-events: none; color: var(--sub); font-size: 11px;
+    }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+      text-transform: uppercase; padding: 5px 12px;
+      border-radius: 20px; border: 1px solid var(--border2);
+      background: var(--s2); color: var(--muted); transition: all 0.3s;
+    }
+    .status-pill .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--muted); will-change: opacity;
+    }
+    .status-pill.ok  { border-color: #1a3a20; background: var(--green-bg); color: var(--green); }
+    .status-pill.ok  .dot { background: var(--green); animation: blink 2s infinite; }
+    .status-pill.run { border-color: #1a2a3a; background: var(--blue-bg);  color: var(--blue); }
+    .status-pill.err { border-color: #3a1a1a; background: var(--red-bg);   color: var(--red); }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ── Section label ──────────────────────────────────────── */
+    .section-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Hero ───────────────────────────────────────────────── */
+    .hero {
+      padding: 32px 28px; background: var(--s1);
+      border: 1px solid var(--border); border-radius: var(--r);
+      margin-bottom: 12px; position: relative; overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute; top: -60px; left: -60px;
+      width: 280px; height: 280px; border-radius: 50%;
+      opacity: 0.06; pointer-events: none; transition: background 0.5s;
+    }
+    .hero-glow.LONG  { background: var(--green); }
+    .hero-glow.SHORT { background: var(--red); }
+    .hero-glow.WAIT  { background: transparent; }
+
+    .hero-top {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 18px;
+    }
+    .direction-label {
+      font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--sub); margin-bottom: 10px;
+    }
+    .direction-value {
+      font-size: 64px; font-weight: 900; line-height: 1;
+      letter-spacing: -1px; transition: color 0.4s;
+    }
+    .direction-value.LONG  { color: var(--green); }
+    .direction-value.SHORT { color: var(--red); }
+    .direction-value.WAIT  { color: var(--s3); font-size: 36px; font-weight: 400; }
+
+    .hero-right { text-align: right; }
+    .conf-ring-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .conf-number { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .conf-number.high { color: var(--green); }
+    .conf-number.mid  { color: var(--amber); }
+    .conf-number.low  { color: var(--sub); }
+    .conf-label { font-size: 11px; color: var(--sub); letter-spacing: 0.5px; }
+    .pair-badge { font-size: 11px; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-top: 8px; }
+
+    .signal-reason {
+      font-size: 14px; color: var(--sub); line-height: 1.6;
+      padding: 14px 16px; background: var(--s2); border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+    }
+    .signal-reason strong { color: var(--text); }
+
+    /* Scanning */
+    .scanning-state { display: none; padding: 40px 0; text-align: center; }
+    .scanning-spinner {
+      width: 32px; height: 32px; border: 2px solid var(--border2);
+      border-top-color: var(--blue); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+      will-change: transform;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .scanning-text { font-size: 14px; color: var(--sub); }
+    #signal-state { display: none; }
+
+    /* SMC zone badge */
+    .smc-zone-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.5px; text-transform: uppercase; margin-top: 10px;
+    }
+    .smc-zone-badge.premium  { background: #1f0a0a; color: var(--red); border: 1px solid #3a1a1a; }
+    .smc-zone-badge.discount { background: var(--green-bg); color: var(--green); border: 1px solid #1a3a20; }
+    .smc-zone-badge.equilibrium { background: var(--s2); color: var(--sub); border: 1px solid var(--border2); }
+
+    /* ── Two-col stats bar ──────────────────────────────────── */
+    .stats-bar {
+      display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--s1); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 16px;
+    }
+    .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 700; color: var(--white); font-variant-numeric: tabular-nums; }
+    .stat-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Price grid ─────────────────────────────────────────── */
+    .price-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .price-box {
+      background: var(--s1); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 20px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .price-box.entry { border-top: 2px solid var(--blue); }
+    .price-box.sl    { border-top: 2px solid var(--red); }
+    .price-box.tp    { border-top: 2px solid var(--green); }
+    .price-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .price-tag.blue  { color: var(--blue); }
+    .price-tag.red   { color: var(--red); }
+    .price-tag.green { color: var(--green); }
+    .price-number {
+      font-size: 26px; font-weight: 700;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.5px; color: var(--white);
+    }
+    .price-hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .price-delta { font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .price-delta.red   { color: var(--red); }
+    .price-delta.green { color: var(--green); }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .card {
+      background: var(--s1); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 24px; margin-bottom: 12px;
+    }
+    .card-title    { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .card-subtitle { font-size: 12px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+
+    /* ── Risk grid ──────────────────────────────────────────── */
+    .risk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .risk-cell {
+      background: var(--s2); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: 16px;
+    }
+    .risk-cell-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .risk-cell-value { font-size: 22px; font-weight: 700; color: var(--white); }
+    .risk-cell-hint  { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    /* ── Breakdown ──────────────────────────────────────────── */
+    .breakdown-rows   { display: flex; flex-direction: column; gap: 14px; }
+    .breakdown-row    { display: grid; grid-template-columns: 140px 1fr 58px; align-items: center; gap: 14px; }
+    .breakdown-name   { font-size: 12px; font-weight: 600; color: var(--text); }
+    .breakdown-hint   { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .breakdown-bar-track { height: 4px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+    .breakdown-bar-fill  {
+      height: 100%; border-radius: 2px; width: 0;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    }
+    .breakdown-score { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .bar-fill-blue   { background: var(--blue); }
+    .bar-fill-purple { background: var(--purple); }
+    .bar-fill-amber  { background: var(--amber); }
+    .bar-fill-green  { background: var(--green); }
+    .bar-fill-sub    { background: var(--sub); }
+    .bar-fill-teal   { background: #5ac8fa; }
+    .bar-fill-pink   { background: #ff375f; }
+    .bar-fill-orange { background: #ff9f0a; }
+    .bar-fill-indigo { background: #5e5ce6; }
+
+    .score-blue   { color: var(--blue); }
+    .score-purple { color: var(--purple); }
+    .score-amber  { color: var(--amber); }
+    .score-green  { color: var(--green); }
+    .score-teal   { color: #5ac8fa; }
+    .score-pink   { color: #ff375f; }
+    .score-orange { color: #ff9f0a; }
+    .score-indigo { color: #5e5ce6; }
+    .score-sub    { color: var(--sub); }
+
+    /* Confidence total */
+    .conf-total-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .conf-total-row     { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .conf-total-title   { font-size: 11px; color: var(--muted); }
+    .conf-total-value   { font-size: 13px; font-weight: 700; }
+    .conf-bar-large     { height: 8px; border-radius: 4px; }
+    .conf-bar-large-fill { height: 100%; border-radius: 4px; width: 0; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+    .conf-scale-row     { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--muted); }
+
+    /* ── Fibonacci levels ───────────────────────────────────── */
+    .fib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .fib-cell {
+      background: var(--s2); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: 12px; text-align: center;
+    }
+    .fib-ratio  { font-size: 10px; color: var(--amber); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .fib-price  { font-size: 16px; font-weight: 600; color: var(--white); font-variant-numeric: tabular-nums; }
+    .fib-note   { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    /* ── Explainer ──────────────────────────────────────────── */
+    .explainer-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .explainer-step   { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 16px; }
+    .step-num   { font-size: 10px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .step-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .step-body  { font-size: 12px; color: var(--sub); line-height: 1.6; }
+
+    /* ── Exec banner ────────────────────────────────────────── */
+    .exec-banner {
+      display: none; background: var(--green-bg); border: 1px solid #1a3a20;
+      border-radius: var(--r); padding: 16px 20px; margin-bottom: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .exec-banner.visible { display: flex; }
+    .exec-left  { font-size: 13px; font-weight: 600; color: var(--green); }
+    .exec-right { font-size: 12px; color: var(--sub); font-family: monospace; }
+
+    /* ── Refresh footer ─────────────────────────────────────── */
+    .refresh-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0 0; border-top: 1px solid var(--border); margin-top: 20px;
+    }
+    .refresh-info { font-size: 12px; color: var(--muted); }
+    .refresh-info strong { color: var(--sub); }
+    .refresh-btn {
+      background: var(--s2); border: 1px solid var(--border2);
+      color: var(--text); border-radius: var(--r-sm);
+      padding: 7px 16px; cursor: pointer; font-size: 12px; font-weight: 500;
+    }
+    .refresh-btn:hover { background: var(--s3); }
+
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 680px) {
+      .price-grid, .risk-grid, .fib-grid { grid-template-columns: 1fr 1fr; }
+      .explainer-grid { grid-template-columns: 1fr; }
+      .breakdown-row  { grid-template-columns: 100px 1fr 44px; gap: 10px; }
+      .direction-value { font-size: 44px; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 420px) {
+      .price-grid, .fib-grid, .stats-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Topbar ──────────────────────────────────────────────── -->
+  <header class="topbar">
+    <div>
+      <div class="logo">ADAM <em>FX</em></div>
+      <div class="logo-sub">AI · Smart Money · Multi-Instrument</div>
+    </div>
+    <div class="topbar-right">
+      <div class="pair-select-wrap">
+        <select class="pair-select" id="pair-select" onchange="onPairChange()">
+          <optgroup label="FX Majors">
+            <option value="GBPUSD" selected>GBP/USD</option>
+            <option value="EURUSD">EUR/USD</option>
+            <option value="EURGBP">EUR/GBP</option>
+            <option value="GBPJPY">GBP/JPY</option>
+            <option value="USDJPY">USD/JPY</option>
+            <option value="AUDUSD">AUD/USD</option>
+            <option value="GBPAUD">GBP/AUD</option>
+            <option value="GBPCAD">GBP/CAD</option>
+            <option value="USDCHF">USD/CHF</option>
+          </optgroup>
+          <optgroup label="Crypto (GBP)">
+            <option value="BTCGBP">BTC/GBP</option>
+            <option value="ETHGBP">ETH/GBP</option>
+            <option value="SOLGBP">SOL/GBP</option>
+            <option value="XRPGBP">XRP/GBP</option>
+          </optgroup>
+          <optgroup label="Crypto (USD)">
+            <option value="BTCUSD">BTC/USD</option>
+            <option value="ETHUSD">ETH/USD</option>
+            <option value="SOLUSD">SOL/USD</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="status-pill" id="status-pill">
+        <div class="dot"></div>
+        <span id="status-text">Initialising</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Stats bar ────────────────────────────────────────────── -->
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-box">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value" id="stat-winrate">—</div>
+      <div class="stat-sub" id="stat-winrate-sub">Loading…</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Signals Tracked</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-sub">Last 50 signals</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Current Signal</div>
+      <div class="stat-value" id="stat-conf">—</div>
+      <div class="stat-sub">Confidence / 100</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Market Time</div>
+      <div class="stat-value" id="stat-time">—</div>
+      <div class="stat-sub" id="stat-time-sub">London (GMT)</div>
+    </div>
+  </div>
+
+  <!-- ── Exec banner ──────────────────────────────────────────── -->
+  <div class="exec-banner" id="exec-banner">
+    <div class="exec-left" id="exec-left">—</div>
+    <div class="exec-right" id="exec-right">—</div>
+  </div>
+
+  <!-- ── Signal hero ──────────────────────────────────────────── -->
+  <div class="section-label">Live Signal</div>
+
+  <div class="hero" id="hero">
+    <div class="hero-glow WAIT" id="hero-glow"></div>
+    <div class="scanning-state" id="scanning-state">
+      <div class="scanning-spinner"></div>
+      <div class="scanning-text">Analysing market structure…</div>
+    </div>
+    <div id="signal-state">
+      <div class="hero-top">
+        <div>
+          <div class="direction-label">Signal Direction</div>
+          <div class="direction-value WAIT" id="direction-value">—</div>
+          <div id="smc-zone-wrap"></div>
+        </div>
+        <div class="hero-right">
+          <div class="conf-ring-wrap">
+            <div class="conf-number low" id="conf-number">—</div>
+            <div class="conf-label">/ 100 confidence</div>
+            <div class="pair-badge" id="pair-badge">— · 1H · <span id="sig-time">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="signal-reason" id="signal-reason">—</div>
+    </div>
+  </div>
+
+  <!-- ── Trade setup ──────────────────────────────────────────── -->
+  <div class="section-label">Trade Setup</div>
+
+  <div class="price-grid">
+    <div class="price-box entry">
+      <div class="price-tag blue">Entry — Open position here</div>
+      <div class="price-number" id="p-entry">—</div>
+      <div class="price-hint">Current market price. This is where you enter the trade.</div>
+    </div>
+    <div class="price-box sl">
+      <div class="price-tag red">Stop Loss — Exit if wrong</div>
+      <div class="price-number" id="p-sl">—</div>
+      <div class="price-hint">
+        Close immediately if price reaches this level.
+        <div class="price-delta red" id="p-sl-delta"></div>
+      </div>
+    </div>
+    <div class="price-box tp">
+      <div class="price-tag green">Take Profit — Lock in gains</div>
+      <div class="price-number" id="p-tp">—</div>
+      <div class="price-hint">
+        2:1 reward-to-risk target. Two pounds gained per pound risked.
+        <div class="price-delta green" id="p-tp-delta"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Risk ─────────────────────────────────────────────────── -->
+  <div class="section-label">Risk Management</div>
+
+  <div class="card">
+    <div class="card-title">Position Sizing — 1% Fixed Risk Model</div>
+    <div class="card-subtitle">
+      ADAM FX automatically calculates how many lots to trade so you never risk more than
+      1% of your account on any single signal. This is the professional standard used by
+      institutional traders and hedge funds. Your capital is protected even if the trade fails.
+    </div>
+    <div class="risk-grid">
+      <div class="risk-cell">
+        <div class="risk-cell-label">Position Size</div>
+        <div class="risk-cell-value" id="r-lots">—</div>
+        <div class="risk-cell-hint" id="r-lots-hint">Lots / units to trade</div>
+      </div>
+      <div class="risk-cell">
+        <div class="risk-cell-label">Capital at Risk</div>
+        <div class="risk-cell-value" id="r-risk">—</div>
+        <div class="risk-cell-hint" id="r-risk-hint">1% of your £10,000 account</div>
+      </div>
+      <div class="risk-cell">
+        <div class="risk-cell-label">Potential Gain</div>
+        <div class="risk-cell-value" id="r-gain">—</div>
+        <div class="risk-cell-hint">At 2:1 RR if take profit is reached</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Signal breakdown ─────────────────────────────────────── -->
+  <div class="section-label">Why This Signal Fired</div>
+
+  <div class="card">
+    <div class="card-title">9-Point Signal Breakdown</div>
+    <div class="card-subtitle">
+      Every signal is scored across 9 independent indicators. A total score of 60+ triggers
+      a trade. Each indicator confirms a different layer of market structure — from institutional
+      order flow (Smart Money) to chart patterns to momentum.
+    </div>
+    <div class="breakdown-rows">
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">SMC Order Block</div>
+          <div class="breakdown-hint">Institutional buy/sell zone · 20 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-blue" id="bar-smc_ob"></div>
+        </div>
+        <div class="breakdown-score score-blue" id="score-smc_ob">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Break of Structure</div>
+          <div class="breakdown-hint">Market shifted direction (BOS/CHoCH) · 15 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-purple" id="bar-bos"></div>
+        </div>
+        <div class="breakdown-score score-purple" id="score-bos">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Fibonacci Confluence</div>
+          <div class="breakdown-hint">Price at 38.2–78.6% retracement · 15 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-amber" id="bar-fib"></div>
+        </div>
+        <div class="breakdown-score score-amber" id="score-fib">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Liquidity Sweep</div>
+          <div class="breakdown-hint">Stop hunt detected — reversal likely · 10 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-teal" id="bar-liq_sweep"></div>
+        </div>
+        <div class="breakdown-score score-teal" id="score-liq_sweep">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Fair Value Gap</div>
+          <div class="breakdown-hint">Price imbalance / order flow gap · 10 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-pink" id="bar-fvg"></div>
+        </div>
+        <div class="breakdown-score score-pink" id="score-fvg">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Support &amp; Resistance</div>
+          <div class="breakdown-hint">Price testing a key price level · 10 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-orange" id="bar-sr"></div>
+        </div>
+        <div class="breakdown-score score-orange" id="score-sr">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">Price Action</div>
+          <div class="breakdown-hint">Engulfing candle or Pin bar · 10 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-indigo" id="bar-price_action"></div>
+        </div>
+        <div class="breakdown-score score-indigo" id="score-price_action">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">MA Alignment</div>
+          <div class="breakdown-hint">EMA(8) vs SMA(50) trend direction · 5 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-green" id="bar-ma"></div>
+        </div>
+        <div class="breakdown-score score-green" id="score-ma">—</div>
+      </div>
+
+      <div class="breakdown-row">
+        <div>
+          <div class="breakdown-name">RSI Momentum</div>
+          <div class="breakdown-hint">Relative strength in trend zone · 5 pts max</div>
+        </div>
+        <div class="breakdown-bar-track">
+          <div class="breakdown-bar-fill bar-fill-sub" id="bar-rsi"></div>
+        </div>
+        <div class="breakdown-score score-sub" id="score-rsi">—</div>
+      </div>
+
+    </div>
+    <div class="conf-total-section">
+      <div class="conf-total-row">
+        <span class="conf-total-title">TOTAL CONFIDENCE SCORE</span>
+        <span class="conf-total-value" id="total-conf-label">— / 100</span>
+      </div>
+      <div class="breakdown-bar-track conf-bar-large">
+        <div class="breakdown-bar-fill conf-bar-large-fill" id="total-conf-bar"></div>
+      </div>
+      <div class="conf-scale-row">
+        <span>0 — No signal</span>
+        <span>60 — Trade fires</span>
+        <span>100 — Maximum</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Fibonacci levels ─────────────────────────────────────── -->
+  <div class="section-label" id="fib-section-label" style="display:none">Fibonacci Retracement Levels</div>
+  <div class="card" id="fib-card" style="display:none">
+    <div class="card-title">Key Price Levels from Swing Analysis</div>
+    <div class="card-subtitle">
+      Fibonacci levels mark where institutional traders expect price to pause or reverse
+      after a swing move. Price at or near these levels adds conviction to the signal.
+    </div>
+    <div class="fib-grid" id="fib-grid"></div>
+  </div>
+
+  <!-- ── How it works ─────────────────────────────────────────── -->
+  <div class="section-label">How It Works</div>
+
+  <div class="card">
+    <div class="card-title">ADAM FX — Plain English Guide</div>
+    <div class="card-subtitle">
+      You don't need to know how to trade. ADAM FX does the analysis for you.
+      Here's exactly what happens every 30 seconds.
+    </div>
+    <div class="explainer-grid">
+      <div class="explainer-step">
+        <div class="step-num">Step 1 — Data</div>
+        <div class="step-title">Live market prices are loaded</div>
+        <div class="step-body">
+          The engine connects to real-time market feeds and downloads the latest hourly
+          candles for your chosen pair — FX or crypto. Each candle shows open, high, low
+          and close price.
+        </div>
+      </div>
+      <div class="explainer-step">
+        <div class="step-num">Step 2 — Structure</div>
+        <div class="step-title">Smart Money patterns are detected</div>
+        <div class="step-body">
+          The engine identifies Order Blocks (where banks placed orders), Break of Structure
+          (trend changes), Liquidity Sweeps (stop hunts), and Fibonacci retracement levels —
+          the same tools used by professional traders.
+        </div>
+      </div>
+      <div class="explainer-step">
+        <div class="step-num">Step 3 — Score</div>
+        <div class="step-title">9 conditions are scored 0–100</div>
+        <div class="step-body">
+          Each condition adds points: SMC Order Block (20), Break of Structure (15),
+          Fibonacci (15), FVG (10), Liquidity Sweep (10), S&amp;R (10), Price Action (10),
+          MA (5), RSI (5). 60+ fires a trade.
+        </div>
+      </div>
+      <div class="explainer-step">
+        <div class="step-num">Step 4 — Size</div>
+        <div class="step-title">Risk is calculated automatically</div>
+        <div class="step-body">
+          Position size is set so the stop loss costs exactly 1% of your account in GBP —
+          no more. ATR (average true range) determines the stop distance so it fits the
+          market's natural volatility. 2:1 reward-to-risk always.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Footer ──────────────────────────────────────────────── -->
+  <div class="refresh-bar">
+    <div class="refresh-info">
+      Next scan in <strong><span id="countdown">30</span>s</strong>
+      &nbsp;·&nbsp; <span id="footer-pair">GBP/USD</span> · 1H · Engine v0.3
+      &nbsp;·&nbsp; <span id="footer-mode">Sample</span> mode
+    </div>
+    <button type="button" class="refresh-btn" onclick="triggerRefresh()">↻ Scan now</button>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const DEMO_USER   = { user_id: 'demo_user', password: 'adamfx_demo_2024!' };
+const DEMO_BROKER = { provider: 'mock', api_key: 'auto-demo' };
+const ACCOUNT_EQ  = 10_000;
+const REFRESH_SEC = 30;
+
+// Max pts per indicator for bar % calculation
+const MAXES = { smc_ob:20, bos:15, fib:15, liq_sweep:10, fvg:10, sr:10, price_action:10, ma:5, rsi:5 };
+const FIB_NAMES = { '0.382':'38.2% — Golden Ratio Entry', '0.5':'50% — Midpoint', '0.618':'61.8% — Golden Ratio', '0.786':'78.6% — Deep Retracement' };
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let token       = localStorage.getItem('adamfx_token') || '';
+let timerID, countdownID;
+let currentPair = 'GBPUSD';
+let isLive      = false;
+
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function formatPrice(n, sym) {
+  if (n == null) return '—';
+  const isCrypto = /BTC|ETH|SOL|XRP/.test(sym || currentPair);
+  if (isCrypto) {
+    return n >= 1000 ? Number(n).toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2})
+                     : Number(n).toFixed(4);
+  }
+  const isJPY = /JPY/.test(sym || currentPair);
+  return Number(n).toFixed(isJPY ? 3 : 5);
+}
+
+function formatCurrency(n, sym) {
+  if (n == null) return '—';
+  const isCrypto = /BTC|ETH|SOL|XRP/.test(sym || currentPair);
+  const prefix   = (sym || currentPair).includes('GBP') ? '£' : '$';
+  return prefix + Number(n).toFixed(2);
+}
+
+function pipDelta(from, to, sym) {
+  if (from == null || to == null) return '';
+  const isCrypto = /BTC|ETH|SOL|XRP/.test(sym || currentPair);
+  const isJPY    = /JPY/.test(sym || currentPair);
+  if (isCrypto) {
+    const pct = (Math.abs(to - from) / from * 100).toFixed(2);
+    return pct + '%';
+  }
+  const pipSize = isJPY ? 0.01 : 0.0001;
+  const pips    = Math.round(Math.abs(to - from) / pipSize);
+  return pips + ' pips';
+}
+
+function gmtTime() {
+  return new Date().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/London' }) + ' GMT';
+}
+
+function sigTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/London' });
+  } catch { return '—'; }
+}
+
+// ── Status ────────────────────────────────────────────────────────────────────
+function setStatus(label, cls = '') {
+  $('status-text').textContent = label;
+  $('status-pill').className   = 'status-pill ' + cls;
+}
+
+// ── Scanning / signal states ──────────────────────────────────────────────────
+function showScanning() {
+  $('scanning-state').style.display = 'block';
+  $('signal-state').style.display   = 'none';
+  $('hero-glow').className = 'hero-glow WAIT';
+}
+function showSignal() {
+  $('scanning-state').style.display = 'none';
+  $('signal-state').style.display   = 'block';
+}
+
+// ── Reason text ───────────────────────────────────────────────────────────────
+function buildReason(sig) {
+  const dir     = sig.direction;
+  const bk      = sig.confidence_breakdown || {};
+  const conf    = sig.confidence_score || 0;
+  const reasons = sig.signal_reasons || [];
+
+  if (!dir) {
+    return `<strong>No trade setup on this candle.</strong> Confidence is ${conf.toFixed(0)}/100 — minimum required is 60. The engine will keep scanning every 30 seconds.`;
+  }
+
+  const arrow   = dir === 'LONG' ? '▲' : '▼';
+  const action  = dir === 'LONG' ? 'Buy (Long)' : 'Sell (Short)';
+  const outlook = dir === 'LONG'
+    ? 'Price is expected to move higher. Enter long, protect with your stop loss, and target the take profit level.'
+    : 'Price is expected to move lower. Enter short, protect with your stop loss, and target the take profit level.';
+
+  const triggered = reasons.length
+    ? reasons.slice(0, 3).map(r => `<em>${r}</em>`).join(' · ')
+    : 'Multiple technical conditions confirmed';
+
+  return `<strong>${arrow} ${action} signal — ${conf.toFixed(0)}/100 confidence.</strong> ${triggered}. ${outlook}`;
+}
+
+// ── SMC zone badge ────────────────────────────────────────────────────────────
+function renderZoneBadge(zone) {
+  const wrap  = $('smc-zone-wrap');
+  if (!zone || zone === 'equilibrium') { wrap.innerHTML = ''; return; }
+  const label = zone === 'premium'  ? 'Premium Zone — buyers beware'
+              : zone === 'discount' ? 'Discount Zone — value area'
+              : 'Equilibrium';
+  wrap.innerHTML = `<div class="smc-zone-badge ${zone}">${label}</div>`;
+}
+
+// ── Render signal ─────────────────────────────────────────────────────────────
+function renderSignal(sig) {
+  if (!sig) return;
+  showSignal();
+
+  const dir  = sig.direction;
+  const conf = sig.confidence_score ?? 0;
+  const bk   = sig.confidence_breakdown || {};
+  const sym  = sig.symbol || currentPair;
+
+  // Hero
+  const dv = $('direction-value');
+  dv.className = 'direction-value ' + (dir || 'WAIT');
+  dv.textContent = dir === 'LONG' ? '▲ LONG' : dir === 'SHORT' ? '▼ SHORT' : 'NO SETUP';
+  $('hero-glow').className = 'hero-glow ' + (dir || 'WAIT');
+
+  renderZoneBadge(sig.smc_zone);
+
+  const cn = $('conf-number');
+  cn.textContent = conf.toFixed(0);
+  cn.className   = 'conf-number ' + (conf >= 60 ? 'high' : conf >= 30 ? 'mid' : 'low');
+  $('sig-time').textContent = sigTime(sig.timestamp_utc);
+  $('pair-badge').innerHTML = `${sym.slice(0,3)}/${sym.slice(3)} · 1H · <span id="sig-time">${sigTime(sig.timestamp_utc)}</span>`;
+
+  $('signal-reason').innerHTML = buildReason(sig);
+
+  // Prices
+  if (dir) {
+    $('p-entry').textContent = formatPrice(sig.entry_price, sym);
+    $('p-sl').textContent    = formatPrice(sig.sl_price, sym);
+    $('p-tp').textContent    = formatPrice(sig.tp_prices?.[0], sym);
+    $('p-sl-delta').textContent = pipDelta(sig.entry_price, sig.sl_price, sym) ? '−' + pipDelta(sig.entry_price, sig.sl_price, sym) + ' from entry' : '';
+    $('p-tp-delta').textContent = pipDelta(sig.entry_price, sig.tp_prices?.[0], sym) ? '+' + pipDelta(sig.entry_price, sig.tp_prices?.[0], sym) + ' from entry' : '';
+  } else {
+    ['p-entry','p-sl','p-tp'].forEach(id => $(id).textContent = '—');
+    $('p-sl-delta').textContent = '';
+    $('p-tp-delta').textContent = '';
+  }
+
+  // Risk
+  const risk = sig.risk_dollars;
+  const lots = sig.position_size_lots;
+  const isCrypto = /BTC|ETH|SOL|XRP/.test(sym);
+  $('r-lots').textContent      = dir ? (lots + (isCrypto ? ' units' : ' lots')) : '—';
+  $('r-lots-hint').textContent = dir
+    ? (isCrypto ? `Crypto units at market price` : `1 lot = £/$ 100,000 of ${sym}`)
+    : 'No active position';
+  $('r-risk').textContent      = dir && risk ? formatCurrency(risk, sym) : '—';
+  $('r-risk-hint').textContent = dir ? `Exactly 1% of your £${ACCOUNT_EQ.toLocaleString('en-GB')} account` : '';
+  $('r-gain').textContent      = dir && risk  ? formatCurrency(risk * 2, sym) : '—';
+
+  // Breakdown bars
+  Object.keys(MAXES).forEach(k => {
+    const val  = bk[k] || 0;
+    const pct  = MAXES[k] ? Math.round((val / MAXES[k]) * 100) : 0;
+    const barEl = $('bar-' + k);
+    const scEl  = $('score-' + k);
+    if (barEl) barEl.style.width   = pct + '%';
+    if (scEl)  scEl.textContent    = val + '/' + MAXES[k];
+  });
+
+  // Total confidence bar
+  const confPct = Math.round(conf);
+  $('total-conf-label').textContent = conf.toFixed(0) + ' / 100';
+  const tb = $('total-conf-bar');
+  tb.style.width      = confPct + '%';
+  tb.style.background = conf >= 60 ? 'var(--green)' : conf >= 30 ? 'var(--amber)' : 'var(--muted)';
+
+  // Stats bar
+  $('stat-conf').textContent = conf.toFixed(0);
+
+  // Fibonacci levels
+  const fibs = sig.fib_levels || {};
+  const fibKeys = Object.keys(fibs);
+  if (fibKeys.length > 0) {
+    $('fib-section-label').style.display = '';
+    $('fib-card').style.display          = '';
+    $('fib-grid').innerHTML = fibKeys.map(k => `
+      <div class="fib-cell">
+        <div class="fib-ratio">${(parseFloat(k) * 100).toFixed(1)}%</div>
+        <div class="fib-price">${formatPrice(fibs[k], sym)}</div>
+        <div class="fib-note">${FIB_NAMES[k] || ''}</div>
+      </div>`).join('');
+  } else {
+    $('fib-section-label').style.display = 'none';
+    $('fib-card').style.display          = 'none';
+  }
+}
+
+// ── Render exec ───────────────────────────────────────────────────────────────
+function renderExec(exec) {
+  if (!exec) return;
+  const status = (exec.status || '').toUpperCase();
+  $('exec-left').textContent  = `✓ Order ${status} · ${exec.provider ?? 'mock'} · ${exec.order_id ?? '—'}`;
+  $('exec-right').textContent = `@ ${exec.filled_price != null ? formatPrice(exec.filled_price) : '—'}`;
+  $('exec-banner').classList.add('visible');
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const r = await fetch('/signals/stats?last_n=50');
+    if (!r.ok) return;
+    const s = await r.json();
+    $('stat-total').textContent = s.total ?? '—';
+    if (s.win_rate != null) {
+      const pct = (s.win_rate * 100).toFixed(0) + '%';
+      $('stat-winrate').textContent     = pct;
+      $('stat-winrate-sub').textContent = `${s.wins}W / ${s.losses}L · ${s.pending} pending`;
+    } else {
+      $('stat-winrate').textContent     = '—';
+      $('stat-winrate-sub').textContent = 'No resolved signals yet';
+    }
+  } catch {}
+}
+
+// ── API ───────────────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  opts.headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  try {
+    const r = await fetch(path, opts);
+    return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
+  } catch (e) {
+    return { ok: false, status: 0, body: {} };
+  }
+}
+
+async function ensureAuth() {
+  await api('/auth/register', { method:'POST', body: JSON.stringify(DEMO_USER) });
+  const r = await api('/auth/login',    { method:'POST', body: JSON.stringify(DEMO_USER) });
+  if (r.body?.access_token) {
+    token = r.body.access_token;
+    localStorage.setItem('adamfx_token', token);
+  }
+  await api('/auth/set_flags',    { method:'POST', body: JSON.stringify({ subscribed:true, execution_enabled:true }) });
+  await api('/brokers/register',  { method:'POST', body: JSON.stringify(DEMO_BROKER) });
+}
+
+// ── Pair change ───────────────────────────────────────────────────────────────
+function onPairChange() {
+  currentPair = $('pair-select').value;
+  $('footer-pair').textContent = currentPair.slice(0,3) + '/' + currentPair.slice(3);
+  triggerRefresh();
+}
+
+// ── Main cycle ────────────────────────────────────────────────────────────────
+async function runCycle() {
+  setStatus('Scanning…', 'run');
+  showScanning();
+
+  // Pick mode: live (yfinance) if token + subscribed, else sample
+  const mode    = (token && isLive) ? 'live' : 'sample';
+  const sym     = (mode === 'live') ? currentPair : 'EURUSD';   // sample only has EURUSD CSV
+  $('footer-mode').textContent = mode === 'live' ? 'Live' : 'Sample';
+
+  try {
+    const resp = await api('/signals/run', {
+      method: 'POST',
+      body: JSON.stringify({
+        symbol:         sym,
+        timeframe:      '1H',
+        account_equity: ACCOUNT_EQ,
+        mode,
+        demo_force:     true,
+      }),
+    });
+
+    if (!resp.ok) { setStatus('Server error', 'err'); showSignal(); return; }
+
+    renderSignal(resp.body?.signal);
+    setStatus(mode === 'live' ? 'Live ✓' : 'Sample ✓', 'ok');
+    loadStats();
+
+    // Try to upgrade to live mode after auth
+    ensureAuth().then(() => {
+      isLive = true;
+      if (resp.body?.signal?.id) {
+        api('/execute/latest', { method: 'POST' }).then(e => {
+          if (e.ok) renderExec(e.body?.execution);
+        }).catch(() => {});
+      }
+    }).catch(() => {});
+
+  } catch (e) {
+    setStatus('Error', 'err');
+    showSignal();
+  }
+}
+
+// ── Countdown ─────────────────────────────────────────────────────────────────
+function startCountdown() {
+  clearInterval(countdownID);
+  let t = REFRESH_SEC;
+  $('countdown').textContent = t;
+  countdownID = setInterval(() => {
+    t--;
+    $('countdown').textContent = Math.max(0, t);
+    if (t <= 0) { clearInterval(countdownID); }
+  }, 1000);
+}
+
+function triggerRefresh() {
+  clearTimeout(timerID);
+  clearInterval(countdownID);
+  startCountdown();
+  runCycle().then(() => {
+    timerID = setTimeout(function loop() {
+      startCountdown();
+      runCycle().then(() => { timerID = setTimeout(loop, REFRESH_SEC * 1000); });
+    }, REFRESH_SEC * 1000);
+  });
+}
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function tickClock() {
+  $('stat-time').textContent = new Date().toLocaleTimeString('en-GB', {
+    hour:'2-digit', minute:'2-digit', timeZone:'Europe/London'
+  });
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+tickClock();
+setInterval(tickClock, 1000);
+triggerRefresh();
+</script>
+</body>
+</html>
