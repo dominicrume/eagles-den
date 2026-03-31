@@ -544,6 +544,48 @@ def ml_info():
     return JSONResponse(content=info)
 
 
+@app.get("/ml/stats")
+def ml_stats():
+    """Combined stats for the AI Model dashboard: model info + win-rate + recent outcomes."""
+    from .storage import signal_outcomes_table, ENGINE
+    from sqlalchemy.sql import select
+
+    info  = model_info()
+    stats = get_signal_stats(last_n=100)
+
+    with ENGINE.connect() as conn:
+        rows = conn.execute(
+            select(signal_outcomes_table)
+            .order_by(signal_outcomes_table.c.id.desc())
+            .limit(20)
+        ).fetchall()
+
+    recent = [
+        {
+            "id":         r.id,
+            "signal_id":  r.signal_id,
+            "symbol":     r.symbol,
+            "direction":  r.direction,
+            "outcome":    r.outcome,
+            "confidence": r.confidence,
+            "opened_at":  r.opened_at,
+            "closed_at":  r.closed_at,
+        }
+        for r in rows
+    ]
+
+    return JSONResponse(content={"model": info, "stats": stats, "recent": recent})
+
+
+@app.post("/ml/seed")
+def ml_seed():
+    """Trigger synthetic seeding from broadcast_signals then retrain."""
+    from .ml_trainer import seed_model
+    seed = seed_model()
+    result = train_model()
+    return JSONResponse(content={"seed": seed, "train": result})
+
+
 @app.get("/ml/prediction")
 def ml_prediction(
     direction: str = "BUY",

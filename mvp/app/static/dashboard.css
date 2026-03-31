@@ -103,6 +103,7 @@
 
 /* Colour utilities */
 .col-muted { color: var(--muted); }
+.fw-600    { font-weight: 600; }
 .col-green { color: var(--green); }
 .col-red   { color: var(--red);   }
 .col-amber { color: var(--amber); }

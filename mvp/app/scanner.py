@@ -259,6 +259,28 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                 queue_signal_for_all_subscribers(sig_id)
                 _mark_fired(symbol, interval)
 
+                # Register in signal_outcomes_table as PENDING so ML can learn from it
+                try:
+                    from .storage import store_signal_outcome
+                    store_signal_outcome({
+                        "id":              str(sig_id),
+                        "symbol":          symbol,
+                        "direction":       combined_dir,
+                        "entry_price":     payload["entry_price"],
+                        "sl_price":        payload["stop_loss"],
+                        "tp_prices":       [p for p in [
+                            payload["take_profit_1"],
+                            payload["take_profit_2"],
+                            payload["take_profit_3"],
+                        ] if p],
+                        "confidence_score": combined_conf,
+                        "timestamp_utc":   __import__("datetime").datetime.now(
+                            __import__("datetime").timezone.utc
+                        ).isoformat(),
+                    })
+                except Exception as oe:
+                    logger.warning(f"[scanner] Outcome register failed for sig {sig_id}: {oe}")
+
                 # Auto-start trade monitoring for this signal
                 try:
                     from .trade_monitor import start_monitoring

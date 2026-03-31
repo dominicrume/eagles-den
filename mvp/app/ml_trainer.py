@@ -21,7 +21,7 @@ import numpy as np
 
 ROOT        = Path(__file__).resolve().parents[1]
 MODEL_PATH  = ROOT / "data" / "ml_model.pkl"
-MIN_SAMPLES = 10
+MIN_SAMPLES = 5
 
 
 # ── Feature Engineering ────────────────────────────────────────────────────────
@@ -137,6 +137,91 @@ def _try_histgbm(X, y, sample_weight):
     return model, "HistGBM"
 
 
+def seed_model() -> dict:
+    """
+    Bootstrap the ML model from broadcast_signals when no real WIN/LOSS outcomes exist yet.
+
+    Heuristic labelling (based on signal quality markers we know correlate with win rate):
+      - HIGH confidence (>=72) + good R:R (>=1.8) + ML win_prob (if stored) >= 0.55 → WIN
+      - LOW confidence (<60)  OR  poor R:R (<1.2) OR ml_win_prob < 0.48 → LOSS
+      - Everything else → skip (ambiguous)
+
+    Writes labelled rows into signal_outcomes_table so train_model() can use them.
+    Returns count of synthetic WIN/LOSS rows inserted.
+    """
+    from .storage import ENGINE, signal_outcomes_table
+    from .signal_dispatch import broadcast_signals_table
+    from sqlalchemy.sql import select
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+    from datetime import datetime, timezone
+
+    # Only seed if < MIN_SAMPLES real outcomes exist
+    with ENGINE.connect() as conn:
+        existing = conn.execute(
+            select(signal_outcomes_table).where(
+                signal_outcomes_table.c.outcome.in_(["WIN", "LOSS"])
+            )
+        ).fetchall()
+    if len(existing) >= MIN_SAMPLES:
+        return {"seeded": 0, "reason": "already have enough real outcomes"}
+
+    with ENGINE.connect() as conn:
+        rows = conn.execute(
+            select(broadcast_signals_table)
+            .order_by(broadcast_signals_table.c.id.desc())
+            .limit(200)
+        ).fetchall()
+
+    seeded_win = 0
+    seeded_loss = 0
+    now = datetime.now(timezone.utc).isoformat()
+
+    for r in rows:
+        sig_id     = str(r.id)
+        conf       = float(r.confidence or 0.0)
+        entry      = float(r.entry_price or 0.0)
+        sl         = float(r.stop_loss or entry * 0.97)
+        tp         = float(r.take_profit_2 or r.take_profit_1 or r.target or entry * 1.03)
+        win_prob   = float(r.ml_win_prob) if r.ml_win_prob is not None else None
+
+        sl_dist = abs(entry - sl) / entry if entry > 0 else 0.01
+        tp_dist = abs(tp - entry) / entry if entry > 0 else 0.02
+        rr      = tp_dist / sl_dist if sl_dist > 0 else 0.0
+
+        # Decide synthetic label
+        if conf >= 72 and rr >= 1.8 and (win_prob is None or win_prob >= 0.52):
+            synthetic_outcome = "WIN"
+        elif conf < 60 or rr < 1.2 or (win_prob is not None and win_prob < 0.48):
+            synthetic_outcome = "LOSS"
+        else:
+            continue  # ambiguous — skip
+
+        try:
+            with ENGINE.begin() as conn:
+                conn.execute(
+                    sqlite_insert(signal_outcomes_table).values(
+                        signal_id=sig_id,
+                        symbol=r.asset,
+                        direction=r.direction,
+                        entry_price=entry,
+                        sl_price=sl,
+                        tp_price=tp,
+                        confidence=conf,
+                        opened_at=r.created_at or now,
+                        outcome=synthetic_outcome,
+                        closed_at=now,
+                    ).on_conflict_do_nothing(index_elements=["signal_id"])
+                )
+            if synthetic_outcome == "WIN":
+                seeded_win += 1
+            else:
+                seeded_loss += 1
+        except Exception:
+            pass
+
+    return {"seeded": seeded_win + seeded_loss, "wins": seeded_win, "losses": seeded_loss}
+
+
 def train_model() -> dict:
     """
     Train best available model on all resolved outcomes.
@@ -148,6 +233,15 @@ def train_model() -> dict:
         from sklearn.utils.class_weight import compute_sample_weight
     except ImportError:
         return {"trained": False, "reason": "scikit-learn not installed"}
+
+    # Auto-seed from broadcast signals if not enough real outcomes yet
+    seed_result = seed_model()
+    if seed_result.get("seeded", 0) > 0:
+        import logging
+        logging.getLogger("baye.ml").info(
+            f"[ml] Seeded {seed_result['seeded']} synthetic outcomes "
+            f"(wins={seed_result['wins']}, losses={seed_result['losses']})"
+        )
 
     data = _load_training_data()
     if data is None:

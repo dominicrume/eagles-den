@@ -176,6 +176,35 @@ def _update_trade(trade_id: int, **kwargs):
         )
 
 
+def _record_outcome(signal_id: int, outcome: str):
+    """
+    Record WIN or LOSS for a signal in signal_outcomes_table and trigger model retrain.
+    signal_id is the integer PK from broadcast_signals; stored as string in outcomes table.
+    """
+    try:
+        from .storage import update_signal_outcome
+        update_signal_outcome(str(signal_id), outcome)
+        log.info(f"[monitor] Outcome recorded: signal_id={signal_id} → {outcome}")
+    except Exception as exc:
+        log.warning(f"[monitor] Could not record outcome for signal {signal_id}: {exc}")
+        return
+
+    # Retrain model in background so the next signal benefits immediately
+    try:
+        from .ml_trainer import train_model
+        result = train_model()
+        if result.get("trained"):
+            log.info(
+                f"[monitor] ML retrain ✅ — {result['algorithm']} "
+                f"samples={result['samples']} wins={result['wins']} losses={result['losses']} "
+                f"acc={result.get('cv_accuracy')}"
+            )
+        else:
+            log.debug(f"[monitor] ML retrain skipped: {result.get('reason')}")
+    except Exception as exc:
+        log.warning(f"[monitor] ML retrain failed: {exc}")
+
+
 # ── Core monitor loop ──────────────────────────────────────────────────────────
 
 def check_trades() -> list[dict]:
@@ -225,12 +254,20 @@ def check_trades() -> list[dict]:
             _broadcast_alert(subs, dispatch, symbol, msg)
             _update_trade(tid, status="SL_HIT", closed_at=datetime.now(timezone.utc).isoformat())
             events.append({"trade_id": tid, "symbol": symbol, "event": "SL_HIT", "price": price})
+            # Record LOSS outcome → feeds ML training
+            _record_outcome(trade["signal_id"], "LOSS")
             continue
 
         # ── TP3 hit ───────────────────────────────────────────────────────────
         if tp3 and _tp_hit(tp3) and not trade.get("tp2_hit"):
-            # tp3 hit without tp2 milestone (fast move)
-            pass
+            # Fast move straight to TP3 — still a WIN
+            log.info(f"[monitor] TP3 HIT (fast): {symbol} @ {price}")
+            msg = _target_msg(trade, 3, price)
+            _broadcast_alert(subs, dispatch, symbol, msg)
+            _update_trade(tid, status="TP3_HIT", tp1_hit=1, tp2_hit=1, closed_at=datetime.now(timezone.utc).isoformat())
+            events.append({"trade_id": tid, "symbol": symbol, "event": "TP3_HIT", "price": price})
+            _record_outcome(trade["signal_id"], "WIN")
+            continue
 
         if tp3 and _tp_hit(tp3) and trade.get("tp2_hit"):
             log.info(f"[monitor] TP3 HIT: {symbol} @ {price}")
@@ -238,6 +275,7 @@ def check_trades() -> list[dict]:
             _broadcast_alert(subs, dispatch, symbol, msg)
             _update_trade(tid, status="TP3_HIT", closed_at=datetime.now(timezone.utc).isoformat())
             events.append({"trade_id": tid, "symbol": symbol, "event": "TP3_HIT", "price": price})
+            _record_outcome(trade["signal_id"], "WIN")
             continue
 
         # ── TP2 hit ───────────────────────────────────────────────────────────
@@ -247,6 +285,9 @@ def check_trades() -> list[dict]:
             _broadcast_alert(subs, dispatch, symbol, msg)
             _update_trade(tid, status="TP2_HIT", tp2_hit=1)
             events.append({"trade_id": tid, "symbol": symbol, "event": "TP2_HIT", "price": price})
+            # TP2 hit = good partial win; record WIN if no TP3 set
+            if not tp3:
+                _record_outcome(trade["signal_id"], "WIN")
             continue
 
         # ── TP1 hit ───────────────────────────────────────────────────────────
@@ -256,6 +297,7 @@ def check_trades() -> list[dict]:
             _broadcast_alert(subs, dispatch, symbol, msg)
             _update_trade(tid, status="TP1_HIT", tp1_hit=1)
             events.append({"trade_id": tid, "symbol": symbol, "event": "TP1_HIT", "price": price})
+            # TP1 alone not enough — wait for TP2/TP3 or SL to decide outcome
 
     return events
 
