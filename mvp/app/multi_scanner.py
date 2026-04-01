@@ -149,6 +149,16 @@ def _scan_non_crypto(run_llm: bool = True) -> list[dict]:
                     logger.debug(f"[multi] {symbol}/{interval} SELL blocked — RSI={rsi:.1f}")
                     continue
 
+            # Filter 3: Economic calendar block
+            try:
+                from .economic_calendar import is_blocked_by_calendar
+                cal_blocked, cal_reason = is_blocked_by_calendar(symbol)
+                if cal_blocked:
+                    logger.info(f"[multi] {symbol}/{interval} CALENDAR BLOCKED — {cal_reason}")
+                    continue
+            except Exception as cal_exc:
+                logger.debug(f"[multi] Calendar check skipped: {cal_exc}")
+
             # ── Step 2: Sentiment boost (Firecrawl — additive only) ───────────
             sentiment_adj = _sentiment_boost(symbol, tech_dir)
 
@@ -189,7 +199,26 @@ def _scan_non_crypto(run_llm: bool = True) -> list[dict]:
             if combined_conf < COMBINED_THRESHOLD or combined_dir == "HOLD":
                 continue
 
-            # ── Step 4: Build signal payload ──────────────────────────────────
+            # ── Step 4: Regime detection ──────────────────────────────────────
+            regime_info = {"regime": "UNKNOWN"}
+            try:
+                from .regime_detector import detect_regime, apply_regime_adjustment
+                raw_df = result.get("_df")
+                if raw_df is not None and len(raw_df) >= 30:
+                    regime_info = detect_regime(raw_df)
+                    combined_conf, vol_blocked, regime_note = apply_regime_adjustment(
+                        regime_info, combined_conf, combined_dir
+                    )
+                    if vol_blocked:
+                        logger.info(f"[multi] {symbol}/{interval} VOLATILE BLOCKED — {regime_note}")
+                        continue
+                    if combined_conf < COMBINED_THRESHOLD:
+                        logger.debug(f"[multi] {symbol}/{interval} post-regime conf too low")
+                        continue
+            except Exception as re_exc:
+                logger.debug(f"[multi] Regime detect skipped: {re_exc}")
+
+            # ── Step 5: Build signal payload ──────────────────────────────────
             signal_raw = result.get("signal") or {}
             price = float(analysis.get("price") or signal_raw.get("entry_price") or 0)
 
@@ -214,11 +243,15 @@ def _scan_non_crypto(run_llm: bool = True) -> list[dict]:
                 if not r.get("error") and not r.get("skipped") and r.get("summary")
             )[:300]
 
+            regime_tag  = consensus.get("regime", regime_info.get("regime", ""))
+            catalyst    = consensus.get("catalyst", "")
+            risk_level  = consensus.get("risk_level", "")
             notes = (
                 f"Multi-scan {interval} [{asset_class.upper()}] | "
                 f"{active_llm} LLMs agree ({agreement}%) | "
-                f"RSI={indicators.get('rsi','?')} sentiment_adj={sentiment_adj:+.1f} | "
-                f"{llm_summary}"
+                f"RSI={indicators.get('rsi','?')} sentiment_adj={sentiment_adj:+.1f} "
+                f"Regime={regime_tag} Risk={risk_level} | "
+                f"Catalyst: {catalyst[:80] if catalyst else 'n/a'} | {llm_summary}"
             )
 
             payload = {

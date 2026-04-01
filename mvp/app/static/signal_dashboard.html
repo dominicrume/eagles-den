@@ -150,6 +150,7 @@
     <a class="nav-item" onclick="nav('markets',this)">🌍 Markets</a>
     <a class="nav-item" onclick="nav('auto',this)">🚀 Auto Scanner</a>
     <a class="nav-item" onclick="nav('ml',this)">🤖 AI Model</a>
+    <a class="nav-item" onclick="nav('performance',this)">📈 Performance</a>
   </nav>
 
   <div class="main">
@@ -380,18 +381,41 @@
     <!-- ══ HISTORY ══ -->
     <div id="page-history" class="page">
       <h1>Signal History</h1>
-      <p class="sub">All broadcast signals — mark W/L to train the AI model</p>
+      <p class="sub">Full signal audit trail — every entry, TP, SL, outcome and P&amp;L verified from trade monitor</p>
+
+      <!-- KPI row -->
+      <div class="row" id="hist-kpi-row">
+        <div class="stat"><div class="stat-label">Total Signals</div><div class="stat-val" id="h-total">—</div></div>
+        <div class="stat"><div class="stat-label">Wins</div><div class="stat-val col-green" id="h-wins">—</div></div>
+        <div class="stat"><div class="stat-label">Losses</div><div class="stat-val col-red" id="h-losses">—</div></div>
+        <div class="stat"><div class="stat-label">Pending</div><div class="stat-val col-amber" id="h-pending">—</div></div>
+        <div class="stat"><div class="stat-label">Win Rate</div><div class="stat-val col-green" id="h-wr">—</div></div>
+        <div class="stat"><div class="stat-label">Avg P&amp;L%</div><div class="stat-val" id="h-avgpnl">—</div></div>
+      </div>
+
+      <!-- Filter bar -->
       <div class="card">
         <div class="hist-header">
-          <div class="card-title m-0">Recent Signals</div>
+          <div class="hist-filter-bar">
+            <select id="h-filter-outcome" aria-label="Filter outcome" class="sel-sm" onchange="loadHistory()">
+              <option value="">All Outcomes</option>
+              <option value="WIN">✅ WIN</option>
+              <option value="LOSS">❌ LOSS</option>
+              <option value="PENDING">⏳ PENDING</option>
+            </select>
+            <select id="h-filter-synth" aria-label="Filter synthetic" class="sel-sm" onchange="loadHistory()">
+              <option value="">All Data</option>
+              <option value="real">Real Trades Only</option>
+              <option value="synth">Synthetic Only</option>
+            </select>
+          </div>
           <button type="button" class="btn gh sm" onclick="loadHistory()">↻ Refresh</button>
         </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Title</th><th>Asset</th><th>Dir</th><th>Entry</th><th>TP</th><th>SL</th><th>AI%</th><th>Sent</th><th>Time</th><th>Outcome</th></tr></thead>
-            <tbody id="hist-body"><tr><td colspan="11" class="text-center col-muted p-28">Loading…</td></tr></tbody>
-          </table>
-        </div>
+      </div>
+
+      <!-- Signal DNA cards -->
+      <div id="hist-cards">
+        <div class="text-center col-muted p-28">Loading signal audit trail…</div>
       </div>
     </div>
 
@@ -540,6 +564,23 @@
         <div id="auto-scan-result" class="d-none scan-result"></div>
       </div>
 
+      <!-- Live P&L — Active Trades -->
+      <div class="card">
+        <div class="hist-header">
+          <div class="card-title m-0">📊 Active Trades — Live P&amp;L</div>
+          <button type="button" class="btn gh sm" onclick="loadLivePnl()">↻ Refresh</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Symbol</th><th>Dir</th><th>Entry</th><th>Current</th>
+              <th>P&amp;L%</th><th>TP1</th><th>SL</th><th>Started</th>
+            </tr></thead>
+            <tbody id="live-pnl-body"><tr><td colspan="8" class="col-muted text-center p-16">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title">Watchlist &amp; Cooldown Status</div>
         <p class="card-hint">Same pair won't fire twice within 90 min. Green = ready to scan.</p>
@@ -650,6 +691,77 @@
       </div>
     </div>
 
+    <!-- ══ PERFORMANCE ══ -->
+    <div id="page-performance" class="page">
+      <h1>📈 Performance Analytics</h1>
+      <p class="sub">Equity curve, win rates, and confidence calibration across all resolved real trades</p>
+
+      <!-- KPI row -->
+      <div class="row">
+        <div class="stat"><div class="stat-label">Total Resolved</div><div class="stat-val" id="pf-total">—</div></div>
+        <div class="stat"><div class="stat-label">Real Trades</div><div class="stat-val" id="pf-real">—</div></div>
+        <div class="stat"><div class="stat-label">Synthetic</div><div class="stat-val col-amber" id="pf-synth">—</div></div>
+        <div class="stat"><div class="stat-label">Final P&amp;L%</div><div class="stat-val" id="pf-finpnl">—</div></div>
+      </div>
+
+      <!-- Equity Curve -->
+      <div class="card">
+        <div class="card-title">Equity Curve (Cumulative P&amp;L%) — Real Trades Only</div>
+        <div id="equity-wrap" class="equity-wrap">
+          <div class="col-muted hint-text">Loading…</div>
+        </div>
+        <div class="ts-line" id="equity-caption"></div>
+      </div>
+
+      <!-- Win Rate by Asset Class -->
+      <div class="card">
+        <div class="card-title">Win Rate by Asset Class</div>
+        <div class="tbl-wrap">
+          <table class="perf-table">
+            <thead><tr><th>Asset Class</th><th>Trades</th><th>Win Rate</th><th>Bar</th></tr></thead>
+            <tbody id="pf-class-body"><tr><td colspan="4" class="col-muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Win Rate by Confidence Bucket -->
+      <div class="card">
+        <div class="card-title">Confidence Calibration — Does higher confidence = higher win rate?</div>
+        <div class="tbl-wrap">
+          <table class="perf-table">
+            <thead><tr><th>Confidence Bucket</th><th>Trades</th><th>Win Rate</th><th>Calibration</th></tr></thead>
+            <tbody id="pf-conf-body"><tr><td colspan="4" class="col-muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Win Rate by Timeframe -->
+      <div class="card">
+        <div class="card-title">Win Rate by Timeframe</div>
+        <div class="tbl-wrap">
+          <table class="perf-table">
+            <thead><tr><th>Timeframe</th><th>Trades</th><th>Win Rate</th><th>Bar</th></tr></thead>
+            <tbody id="pf-tf-body"><tr><td colspan="4" class="col-muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Top symbols -->
+      <div class="card">
+        <div class="card-title">Win Rate by Symbol (Top 15)</div>
+        <div class="tbl-wrap">
+          <table class="perf-table">
+            <thead><tr><th>Symbol</th><th>Trades</th><th>Win Rate</th><th>Bar</th></tr></thead>
+            <tbody id="pf-sym-body"><tr><td colspan="4" class="col-muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-right mt-8">
+        <button type="button" class="btn gh sm" onclick="loadPerformance()">↻ Refresh</button>
+      </div>
+    </div>
+
   </div><!-- /main -->
 </div><!-- /shell -->
 <div id="toast"></div>
@@ -665,8 +777,9 @@ function nav(name, el) {
   if (name === 'subscribers') loadSubs();
   if (name === 'ml')          loadML();
   if (name === 'llm')         loadLLMModels();
-  if (name === 'auto')        loadAutoStatus();
+  if (name === 'auto')        { loadAutoStatus(); loadLivePnl(); }
   if (name === 'markets')     loadMarkets();
+  if (name === 'performance') loadPerformance();
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
@@ -1052,32 +1165,106 @@ async function previewAI() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// HISTORY
+// HISTORY — Signal DNA Cards
 // ═══════════════════════════════════════════════════════════════════
 async function loadHistory() {
-  const tbody = document.getElementById('hist-body');
-  tbody.innerHTML='<tr><td colspan="11" class="text-center col-muted p-24">Loading…</td></tr>';
+  const wrap = document.getElementById('hist-cards');
+  wrap.innerHTML = '<div class="text-center col-muted p-28">Loading signal audit trail…</div>';
   try {
-    const list = await api('/broadcast/signals');
-    if (!list.length){tbody.innerHTML='<tr><td colspan="11" class="text-center col-muted p-24">No signals yet</td></tr>';return}
-    tbody.innerHTML = list.map(s=>{
-      const dir  = `<span class="badge ${s.direction==='BUY'?'bb':'bs'}">${s.direction}</span>`;
-      const sent = s.dispatched?'<span class="badge bsnt">Sent</span>':'<span class="badge bpnd">Pending</span>';
-      const prob = s.ml_win_prob!=null?Math.round(s.ml_win_prob*100)+'%':'—';
-      const ts   = (s.created_at||'').slice(0,16).replace('T',' ');
-      return `<tr>
-        <td>${s.id}</td><td>${esc(s.title)}</td><td><b>${esc(s.asset)}</b></td>
-        <td>${dir}</td><td>${fmt(s.entry_price,4)}</td><td>${fmt(s.target,4)}</td><td>${fmt(s.stop_loss,4)}</td>
-        <td>${prob}</td><td>${sent}</td>
-        <td class="td-ts">${ts}</td>
-        <td class="td-actions">
-          <button type="button" class="btn gh sm col-green" onclick="markOut(${s.id},'WIN')">W</button>
-          <button type="button" class="btn gh sm col-red ml-4" onclick="markOut(${s.id},'LOSS')">L</button>
-          <button type="button" class="btn p sm ml-4 fs-10" onclick="forceSend(${s.id})">📤</button>
-        </td>
-      </tr>`;
+    const resp = await api('/ml/trade-ledger?limit=200');
+    const list = resp.ledger || resp;  // handle both array and {ledger, summary}
+    const filterOut  = (document.getElementById('h-filter-outcome')||{}).value || '';
+    const filterSynth = (document.getElementById('h-filter-synth')||{}).value || '';
+
+    let items = list;
+    if (filterOut)   items = items.filter(r => r.outcome === filterOut);
+    if (filterSynth === 'real')  items = items.filter(r => !r.is_synthetic);
+    if (filterSynth === 'synth') items = items.filter(r => r.is_synthetic);
+
+    // Update KPI row
+    const wins    = list.filter(r=>r.outcome==='WIN').length;
+    const losses  = list.filter(r=>r.outcome==='LOSS').length;
+    const pending = list.filter(r=>r.outcome==='PENDING'||!r.outcome||r.outcome==='EXPIRED').length;
+    const wr      = (wins+losses)>0 ? (wins/(wins+losses)*100).toFixed(1)+'%' : '—';
+    const pnls    = list.filter(r=>r.pnl_pct!=null).map(r=>r.pnl_pct);
+    const avgPnl  = pnls.length ? (pnls.reduce((a,b)=>a+b,0)/pnls.length).toFixed(2)+'%' : '—';
+    document.getElementById('h-total').textContent   = list.length;
+    document.getElementById('h-wins').textContent    = wins;
+    document.getElementById('h-losses').textContent  = losses;
+    document.getElementById('h-pending').textContent = pending;
+    document.getElementById('h-wr').textContent      = wr;
+    document.getElementById('h-avgpnl').textContent  = avgPnl;
+    document.getElementById('h-avgpnl').className    = 'stat-val ' + (pnls.length && pnls.reduce((a,b)=>a+b,0)/pnls.length >= 0 ? 'col-green' : 'col-red');
+
+    if (!items.length) {
+      wrap.innerHTML = '<div class="text-center col-muted p-28">No signals match current filters</div>';
+      return;
+    }
+
+    const AC_COLORS = {crypto:'ac-crypto',forex:'ac-forex',stock:'ac-stock',commodity:'ac-commodity',index:'ac-index'};
+    const REGIME_CLS = {TRENDING:'regime-trending',BREAKOUT:'regime-breakout',RANGING:'regime-ranging',VOLATILE:'regime-volatile',UNKNOWN:'regime-unknown'};
+    function parseRegime(notes) {
+      if (!notes) return null;
+      const m = notes.match(/Regime=(TRENDING|RANGING|VOLATILE|BREAKOUT|UNKNOWN)/);
+      return m ? m[1] : null;
+    }
+
+    wrap.innerHTML = items.map(r => {
+      const outcomeClass = r.outcome==='WIN'?'dna-win':r.outcome==='LOSS'?'dna-loss':'dna-pend';
+      const outcomeBadge = r.outcome==='WIN'
+        ? '<span class="badge bb">✅ WIN</span>'
+        : r.outcome==='LOSS'
+          ? '<span class="badge bs">❌ LOSS</span>'
+          : '<span class="badge bpnd">⏳ PENDING</span>';
+      const dirBadge = `<span class="badge ${r.direction==='BUY'?'bb':'bs'}">${r.direction||'?'}</span>`;
+      const acBadge  = r.asset_class ? `<span class="ac-badge ${AC_COLORS[r.asset_class]||''}">${r.asset_class}</span>` : '';
+      const synthTag = r.is_synthetic ? '<span class="dna-synth">🔬 synthetic</span>' : '';
+
+      const pnlHtml = r.pnl_pct != null
+        ? `<span class="${r.pnl_pct>=0?'dna-pnl-pos':'dna-pnl-neg'}">${r.pnl_pct>=0?'+':''}${r.pnl_pct}%</span>`
+        : '';
+      const rrHtml  = r.risk_reward != null ? `<span>R:R ${r.risk_reward}</span>` : '';
+      const durHtml = r.duration_min != null ? `<span>${r.duration_min}min</span>` : '';
+      const confHtml= r.confidence != null ? `<span>AI ${r.confidence.toFixed(1)}%</span>` : '';
+      const exitHtml= r.exit_level ? `<span>Exit: <b>${r.exit_level}</b></span>` : '';
+
+      const regime = r.regime || parseRegime(r.notes);
+      const regimeHtml = regime
+        ? `<span class="${REGIME_CLS[regime]||'regime-unknown'}">${regime}</span>`
+        : '';
+
+      const ts = (r.opened_at||'').slice(0,16).replace('T',' ');
+
+      return `<div class="dna-card ${outcomeClass}">
+        <div class="dna-header">
+          <div>
+            <div class="dna-sym">${esc(r.symbol)} ${dirBadge} ${acBadge}</div>
+            <div class="dna-meta">#${r.signal_id||'?'} · ${ts} · ${confHtml}</div>
+          </div>
+          <div class="text-right">
+            ${outcomeBadge}
+            ${pnlHtml ? '<div class="mt-4">'+pnlHtml+'</div>' : ''}
+          </div>
+        </div>
+        <div class="dna-levels">
+          <div class="dna-lv"><div class="dna-lv-label">Entry</div><div class="dna-lv-val">${r.entry_price!=null?r.entry_price:'—'}</div></div>
+          <div class="dna-lv"><div class="dna-lv-label">TP1</div><div class="dna-lv-val col-green">${r.tp1!=null?r.tp1:r.sl!=null?'—':'—'}</div></div>
+          <div class="dna-lv"><div class="dna-lv-label">TP2</div><div class="dna-lv-val col-green">${r.tp2!=null?r.tp2:'—'}</div></div>
+          <div class="dna-lv"><div class="dna-lv-label">TP3</div><div class="dna-lv-val col-green">${r.tp3!=null?r.tp3:'—'}</div></div>
+          <div class="dna-lv"><div class="dna-lv-label">SL</div><div class="dna-lv-val col-red">${(r.sl||r.sl_price)!=null?(r.sl||r.sl_price):'—'}</div></div>
+          ${r.exit_price!=null?`<div class="dna-lv"><div class="dna-lv-label">Exit</div><div class="dna-lv-val col-amber">${r.exit_price}</div></div>`:''}
+        </div>
+        <div class="dna-footer">
+          ${rrHtml}${durHtml}${exitHtml}${regimeHtml}${synthTag}
+          <div class="td-actions ml-4">
+            <button type="button" class="btn gh sm col-green" onclick="markOut(${r.signal_id},'WIN')">W</button>
+            <button type="button" class="btn gh sm col-red ml-4" onclick="markOut(${r.signal_id},'LOSS')">L</button>
+          </div>
+        </div>
+        ${r.notes ? `<div class="dna-notes" title="${esc(r.notes)}">${esc(r.notes.slice(0,180))}</div>` : ''}
+      </div>`;
     }).join('');
-  } catch(e){ tbody.innerHTML=`<tr><td colspan="11" class="text-center col-red p-16">${esc(e.message)}</td></tr>`; }
+  } catch(e){ wrap.innerHTML=`<div class="col-red p-16">${esc(e.message)}</div>`; }
 }
 
 async function markOut(id, outcome) {
@@ -1086,6 +1273,115 @@ async function markOut(id, outcome) {
     toast(`Signal #${id} → ${outcome}. Model retraining…`,'ok');
     loadHistory();
   } catch(e){ toast('Error: '+e.message,'err'); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PERFORMANCE ANALYTICS
+// ═══════════════════════════════════════════════════════════════════
+async function loadPerformance() {
+  try {
+    const [perf, curve] = await Promise.all([
+      api('/signals/performance'),
+      api('/signals/equity-curve'),
+    ]);
+
+    // KPI
+    document.getElementById('pf-total').textContent = perf.total_resolved || 0;
+    document.getElementById('pf-real').textContent  = perf.real_count || 0;
+    document.getElementById('pf-synth').textContent = perf.synthetic_count || 0;
+    const fp = curve.final_pnl || 0;
+    const fpEl = document.getElementById('pf-finpnl');
+    fpEl.textContent = (fp >= 0 ? '+' : '') + fp.toFixed(2) + '%';
+    fpEl.className   = 'stat-val ' + (fp >= 0 ? 'col-green' : 'col-red');
+
+    // Equity curve bars
+    _renderEquityCurve(curve.points || []);
+
+    // Win rate tables
+    _renderWrTable('pf-class-body', perf.by_asset_class);
+    _renderWrTable('pf-conf-body',  perf.by_confidence, true);
+    _renderWrTable('pf-tf-body',    perf.by_timeframe);
+    _renderWrTable('pf-sym-body',   perf.by_symbol);
+  } catch(e) {
+    ['pf-class-body','pf-conf-body','pf-tf-body','pf-sym-body'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<tr><td colspan="4" class="col-red">${esc(e.message)}</td></tr>`;
+    });
+  }
+}
+
+function _renderEquityCurve(points) {
+  const wrap = document.getElementById('equity-wrap');
+  if (!points.length) { wrap.innerHTML='<div class="col-muted hint-text">No real resolved trades yet</div>'; return; }
+  const vals = points.map(p => p.cumulative);
+  const min  = Math.min(0, ...vals);
+  const max  = Math.max(...vals, 0.01);
+  const range = max - min || 1;
+  const caption = document.getElementById('equity-caption');
+  caption.textContent = `${points.length} real trades · Cumulative P&L: ${vals[vals.length-1] >= 0 ? '+' : ''}${vals[vals.length-1].toFixed(2)}%`;
+
+  wrap.innerHTML = points.map((p,i) => {
+    const h    = Math.max(2, Math.round(((p.cumulative - min) / range) * 100));
+    const col  = p.pnl_pct >= 0 ? 'var(--green)' : 'var(--red)';
+    const tip  = `${p.symbol} ${p.outcome} ${p.pnl_pct >= 0 ? '+' : ''}${p.pnl_pct}% → cum ${p.cumulative}%`;
+    return `<div class="equity-bar" title="${esc(tip)}" style="height:${h}%;background:${col}"></div>`;
+  }).join('');
+}
+
+function _renderWrTable(tbodyId, data, isCalib) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  const entries = Object.entries(data || {});
+  if (!entries.length) { tbody.innerHTML='<tr><td colspan="4" class="col-muted">No data</td></tr>'; return; }
+  tbody.innerHTML = entries.map(([k,v]) => {
+    const wr    = v.win_rate != null ? Math.round(v.win_rate * 100) : null;
+    const wrStr = wr != null ? wr + '%' : '—';
+    const cls   = wr == null ? '' : wr >= 60 ? 'col-green' : wr >= 50 ? 'col-amber' : 'col-red';
+    const barW  = wr || 0;
+    const calib = isCalib && wr != null
+      ? (wr >= 75 ? '✅ Well calibrated' : wr >= 50 ? '⚠️ OK' : '❌ Needs more data')
+      : `<div class="perf-wr-bar" style="width:${barW}%;max-width:100%"></div>`;
+    return `<tr>
+      <td><b>${esc(String(k))}</b></td>
+      <td>${v.count}</td>
+      <td class="${cls} fw-600">${wrStr}</td>
+      <td>${calib}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIVE P&L — Active Trade Monitor
+// ═══════════════════════════════════════════════════════════════════
+async function loadLivePnl() {
+  const tbody = document.getElementById('live-pnl-body');
+  if (!tbody) return;
+  try {
+    const trades = await api('/monitor/live-pnl');
+    if (!trades.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="col-muted text-center p-16">No active trades being monitored</td></tr>';
+      return;
+    }
+    tbody.innerHTML = trades.map(t => {
+      const pnl     = t.unrealised_pnl_pct;
+      const pnlStr  = pnl != null ? (pnl >= 0 ? '+' : '') + pnl.toFixed(3) + '%' : '—';
+      const pnlCls  = pnl == null ? 'pnl-neutral' : pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+      const dirBadge = `<span class="badge ${t.direction==='BUY'?'bb':'bs'}">${t.direction}</span>`;
+      const cur     = t.current_price != null ? t.current_price.toFixed(4) : '—';
+      return `<tr>
+        <td><b>${esc(t.symbol)}</b></td>
+        <td>${dirBadge}</td>
+        <td>${t.entry_price != null ? t.entry_price.toFixed(4) : '—'}</td>
+        <td>${cur} <span class="live-badge">LIVE</span></td>
+        <td class="${pnlCls} fw-600">${pnlStr}</td>
+        <td class="col-green">${t.tp1 != null ? t.tp1.toFixed(4) : '—'}</td>
+        <td class="col-red">${t.sl != null ? t.sl.toFixed(4) : '—'}</td>
+        <td class="td-ts">${(t.started_at||'').slice(0,16).replace('T',' ')}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="col-red">${esc(e.message)}</td></tr>`;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1525,6 +1821,7 @@ async function triggerScan(withLLM) {
 window.addEventListener('DOMContentLoaded', () => {
   runScan();
   loadAutoStatus();
+  loadLivePnl();
 });
 </script>
 </body>

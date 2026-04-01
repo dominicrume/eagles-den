@@ -36,38 +36,46 @@ TIMEOUT = 30  # seconds per LLM call
 def _build_prompt(symbol: str, interval: str, analysis: dict) -> str:
     snap = analysis.get("indicators_snapshot", {})
     a    = analysis
+    asset_class = a.get("asset_class", "crypto")
 
-    return f"""You are an elite crypto trading analyst with deep expertise in technical analysis.
+    return f"""You are an elite {asset_class} trading analyst — quantitative, data-driven, rigorous.
 Analyze the following LIVE market data for {symbol} on the {interval} timeframe.
 
 ═══ LIVE MARKET DATA ═══
-Symbol:        {symbol}
+Symbol:        {symbol}  ({asset_class})
 Timeframe:     {interval}
 Current Price: {a.get('price')}
-Bull Score:    {a.get('bull_score', 0):.0f} / Bear Score: {a.get('bear_score', 0):.0f}
+Bull Score:    {a.get('bull_score', 0):.1f} / Bear Score: {a.get('bear_score', 0):.1f}
 
-═══ TECHNICAL INDICATORS ═══
-RSI (14):              {snap.get('rsi')} → {snap.get('rsi_zone')}
-MACD:                  cross={snap.get('macd_cross')}, bias={snap.get('macd_bias')}
-Bollinger Bands:       position={snap.get('bb_position')}, %B={snap.get('bb_pct_b')}
+═══ TECHNICAL INDICATORS (9-indicator engine) ═══
+RSI (14):               {snap.get('rsi')} → {snap.get('rsi_zone')}
+MACD:                   cross={snap.get('macd_cross')}, bias={snap.get('macd_bias')}
+Bollinger Bands:        position={snap.get('bb_position')}, %B={snap.get('bb_pct_b')}
 MA Stack (9/21/50/200): bias={snap.get('ma_bias')}
-Fair Value Gap (FVG):  {snap.get('fvg_type')}
-SMC Zone:              {snap.get('smc_zone')} | Order Block: {snap.get('smc_ob')} | BOS: {snap.get('smc_bos')}
-Fibonacci Confluence:  {snap.get('fib_conf')}
-Near S/R Level:        {snap.get('near_sr')}
-Price Action Pattern:  {snap.get('pa_pattern')}
-Volume Spike:          {snap.get('vol_spike')}
+Fair Value Gap (FVG):   {snap.get('fvg_type')}
+SMC Zone:               {snap.get('smc_zone')} | Order Block: {snap.get('smc_ob')} | BOS: {snap.get('smc_bos')}
+Fibonacci Confluence:   {snap.get('fib_conf')}
+Near S/R Level:         {snap.get('near_sr')}
+Price Action Pattern:   {snap.get('pa_pattern')}
+Volume Spike:           {snap.get('vol_spike')}
 
 ═══ YOUR TASK ═══
-Based ONLY on the data above, provide a trading verdict.
+Provide a RIGOROUS trading verdict based ONLY on the data above.
+Only recommend BUY or SELL if you have STRONG, converging evidence.
+Default to HOLD if signals are mixed or marginal.
 
 Respond with ONLY valid JSON — no markdown, no extra text:
 {{
-  "verdict": "BUY" or "SELL" or "HOLD",
+  "verdict": "BUY" | "SELL" | "HOLD",
   "confidence": <integer 0-100>,
-  "summary": "<2-3 sentence analysis of the key signals driving your verdict>",
+  "summary": "<2-3 sentences on the KEY signals driving your verdict>",
   "key_factors": ["<factor 1>", "<factor 2>", "<factor 3>"],
-  "risk_note": "<one sentence on the main risk to this trade>"
+  "risk_note": "<one sentence on the main risk to this trade>",
+  "regime": "TRENDING" | "RANGING" | "VOLATILE" | "BREAKOUT" | "UNKNOWN",
+  "catalyst": "<what is the primary technical catalyst — e.g. 'BOS above key resistance + RSI reversal from oversold'>",
+  "signal_type": "MOMENTUM" | "REVERSAL" | "BREAKOUT" | "CONTINUATION" | "RANGING",
+  "risk_level": "LOW" | "MEDIUM" | "HIGH",
+  "invalidation": "<what price action would invalidate this trade immediately>"
 }}"""
 
 
@@ -365,6 +373,28 @@ def run_consensus(symbol: str, interval: str, analysis: dict) -> dict:
             results[name] = result
 
     consensus = _calculate_consensus(results)
+
+    # Aggregate narrative fields across active LLMs
+    regimes     = [r.get("regime","UNKNOWN") for r in results.values() if not r.get("error") and not r.get("skipped") and r.get("regime")]
+    catalysts   = [r.get("catalyst","")      for r in results.values() if not r.get("error") and not r.get("skipped") and r.get("catalyst")]
+    risk_levels = [r.get("risk_level","MEDIUM") for r in results.values() if not r.get("error") and not r.get("skipped") and r.get("risk_level")]
+    sig_types   = [r.get("signal_type","")   for r in results.values() if not r.get("error") and not r.get("skipped") and r.get("signal_type")]
+    invalidations = [r.get("invalidation","") for r in results.values() if not r.get("error") and not r.get("skipped") and r.get("invalidation")]
+
+    # Majority vote for regime
+    from collections import Counter
+    regime_vote   = Counter(regimes).most_common(1)[0][0] if regimes else "UNKNOWN"
+    risk_vote     = Counter(risk_levels).most_common(1)[0][0] if risk_levels else "MEDIUM"
+    sig_type_vote = Counter(sig_types).most_common(1)[0][0] if sig_types else "UNKNOWN"
+    # Best catalyst = longest (most detailed)
+    best_catalyst = max(catalysts, key=len) if catalysts else None
+    best_inv      = max(invalidations, key=len) if invalidations else None
+
+    consensus["regime"]      = regime_vote
+    consensus["risk_level"]  = risk_vote
+    consensus["signal_type"] = sig_type_vote
+    consensus["catalyst"]    = best_catalyst
+    consensus["invalidation"] = best_inv
 
     return {
         "consensus":    consensus,

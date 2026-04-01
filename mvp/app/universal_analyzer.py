@@ -259,6 +259,7 @@ def analyze(
             "fired":    False,
             "reason":   f"confidence {confidence:.1f}% < threshold {min_confidence}%",
             "analysis": analysis,
+            "_df":      df,
         }
 
     # Build signal (identical to crypto_engine._build_signal)
@@ -285,4 +286,4 @@ def analyze(
         "score_breakdown": breakdown,
     })
 
-    return {"fired": True, "signal": signal, "analysis": analysis}
+    return {"fired": True, "signal": signal, "analysis": analysis, "_df": df}

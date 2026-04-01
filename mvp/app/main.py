@@ -585,6 +585,251 @@ def ml_stats():
     return JSONResponse(content={"model": info, "stats": stats, "recent": recent})
 
 
+@app.get("/ml/trade-ledger")
+def ml_trade_ledger(limit: int = 100):
+    """
+    Full signal audit trail — joins broadcast_signals + signal_outcomes + monitored_trades.
+    Each row shows: entry, TP1/2/3, SL, outcome, exit_level (which TP/SL hit),
+    P&L%, duration, confidence, ML win_prob, synthetic flag.
+    Allows the user to verify every WIN/LOSS is real.
+    """
+    from .storage import signal_outcomes_table, ENGINE
+    from .signal_dispatch import broadcast_signals_table
+    from .trade_monitor import monitored_trades_table
+    from sqlalchemy.sql import select, text
+    from datetime import datetime, timezone
+
+    SEED_TIMESTAMP = "2026-03-31T22:52:08"  # batch seed closed_at
+
+    with ENGINE.connect() as conn:
+        outcomes = conn.execute(
+            select(signal_outcomes_table)
+            .order_by(signal_outcomes_table.c.id.desc())
+            .limit(limit)
+        ).fetchall()
+
+        # Build lookup: signal_id → broadcast_signal row
+        sig_ids = [r.signal_id for r in outcomes]
+        sig_map = {}
+        if sig_ids:
+            try:
+                bs_rows = conn.execute(
+                    select(broadcast_signals_table).where(
+                        broadcast_signals_table.c.id.in_(
+                            [int(s) for s in sig_ids if str(s).isdigit()]
+                        )
+                    )
+                ).fetchall()
+                sig_map = {str(r.id): r for r in bs_rows}
+            except Exception:
+                pass
+
+        # Build lookup: signal_id → monitored_trade
+        mon_map = {}
+        try:
+            mon_rows = conn.execute(
+                text("SELECT * FROM monitored_trades")
+            ).fetchall()
+            for m in mon_rows:
+                mon_map[str(m.signal_id)] = dict(m._mapping)
+        except Exception:
+            pass
+
+    ledger = []
+    for r in outcomes:
+        sid    = r.signal_id
+        bs     = sig_map.get(str(sid))
+        mon    = mon_map.get(str(sid))
+        entry  = float(r.entry_price or 0)
+        sl     = float(r.sl_price or 0)
+        tp     = float(r.tp_price or 0)
+
+        # Determine exit price and which level was hit
+        exit_price = None
+        exit_level = None
+        if mon:
+            status = mon.get("status", "ACTIVE")
+            if status == "SL_HIT":
+                exit_price = mon.get("sl")
+                exit_level = "SL"
+            elif status == "TP3_HIT":
+                exit_price = mon.get("tp3")
+                exit_level = "TP3"
+            elif status == "TP2_HIT":
+                exit_price = mon.get("tp2")
+                exit_level = "TP2"
+            elif status == "TP1_HIT":
+                exit_price = mon.get("tp1")
+                exit_level = "TP1"
+
+        # Fallback: estimate exit from TP/SL in outcome row
+        if exit_price is None and r.outcome in ("WIN", "LOSS"):
+            if r.outcome == "WIN" and tp:
+                exit_price = tp
+                exit_level = "TP1 (est)"
+            elif r.outcome == "LOSS" and sl:
+                exit_price = sl
+                exit_level = "SL (est)"
+
+        # P&L %
+        pnl_pct = None
+        if entry and exit_price:
+            direction = r.direction.upper()
+            if direction in ("BUY", "LONG"):
+                pnl_pct = round((exit_price - entry) / entry * 100, 3)
+            else:
+                pnl_pct = round((entry - exit_price) / entry * 100, 3)
+
+        # Risk:Reward
+        rr = None
+        if entry and sl and tp:
+            risk   = abs(entry - sl)
+            reward = abs(tp - entry)
+            rr = round(reward / risk, 2) if risk > 0 else None
+
+        # Duration in minutes
+        duration_min = None
+        if r.opened_at and r.closed_at:
+            try:
+                t0 = datetime.fromisoformat(r.opened_at.replace("Z", "+00:00"))
+                t1 = datetime.fromisoformat(r.closed_at.replace("Z", "+00:00"))
+                duration_min = round((t1 - t0).total_seconds() / 60)
+            except Exception:
+                pass
+
+        # Synthetic flag — seeded outcomes have batch close timestamp
+        is_synthetic = bool(
+            r.closed_at and SEED_TIMESTAMP in r.closed_at
+        ) if r.outcome in ("WIN", "LOSS") else False
+
+        ledger.append({
+            "id":           r.id,
+            "signal_id":    sid,
+            "symbol":       r.symbol,
+            "direction":    r.direction,
+            "asset_class":  getattr(bs, "asset_class", None) or "crypto",
+            "entry_price":  entry,
+            "sl":           sl,
+            "tp1":          float(getattr(bs, "take_profit_1", None) or tp or 0) or None,
+            "tp2":          float(getattr(bs, "take_profit_2", None) or 0) or None,
+            "tp3":          float(getattr(bs, "take_profit_3", None) or 0) or None,
+            "exit_price":   exit_price,
+            "exit_level":   exit_level,
+            "pnl_pct":      pnl_pct,
+            "risk_reward":  rr,
+            "confidence":   float(r.confidence or getattr(bs, "confidence", 0) or 0),
+            "ml_win_prob":  float(getattr(bs, "ml_win_prob", None) or 0) or None,
+            "outcome":      r.outcome,
+            "monitor_status": mon.get("status") if mon else None,
+            "tp1_hit":      bool(mon.get("tp1_hit")) if mon else None,
+            "tp2_hit":      bool(mon.get("tp2_hit")) if mon else None,
+            "opened_at":    r.opened_at,
+            "closed_at":    r.closed_at,
+            "duration_min": duration_min,
+            "is_synthetic": is_synthetic,
+            "notes":        getattr(bs, "notes", None),
+        })
+
+    # Summary stats
+    real = [x for x in ledger if not x["is_synthetic"] and x["outcome"] in ("WIN","LOSS")]
+    synth = [x for x in ledger if x["is_synthetic"]]
+    real_wins = sum(1 for x in real if x["outcome"] == "WIN")
+    real_losses = sum(1 for x in real if x["outcome"] == "LOSS")
+    avg_win_pnl = round(sum(x["pnl_pct"] for x in real if x["outcome"]=="WIN" and x["pnl_pct"]) /
+                        max(real_wins,1), 3) if real_wins else None
+    avg_loss_pnl = round(sum(x["pnl_pct"] for x in real if x["outcome"]=="LOSS" and x["pnl_pct"]) /
+                         max(real_losses,1), 3) if real_losses else None
+
+    return JSONResponse(content={
+        "ledger": ledger,
+        "summary": {
+            "total":            len(ledger),
+            "real_resolved":    len(real),
+            "synthetic":        len(synth),
+            "real_wins":        real_wins,
+            "real_losses":      real_losses,
+            "real_win_rate":    round(real_wins/max(len(real),1), 4) if real else None,
+            "avg_win_pnl_pct":  avg_win_pnl,
+            "avg_loss_pnl_pct": avg_loss_pnl,
+            "pending":          sum(1 for x in ledger if x["outcome"] == "PENDING"),
+        }
+    })
+
+
+@app.get("/signals/performance")
+def signals_performance():
+    """
+    Performance analytics: win rate by asset class, timeframe, confidence bucket.
+    Powers the Performance analytics tab.
+    """
+    from .storage import signal_outcomes_table, ENGINE
+    from .signal_dispatch import broadcast_signals_table
+    from sqlalchemy.sql import select, text
+
+    SEED_TS = "2026-03-31T22:52:08"
+
+    with ENGINE.connect() as conn:
+        outcomes = conn.execute(select(signal_outcomes_table)).fetchall()
+        bs_rows  = conn.execute(select(broadcast_signals_table)).fetchall()
+
+    bs_map = {str(r.id): r for r in bs_rows}
+
+    resolved = []
+    for r in outcomes:
+        if r.outcome not in ("WIN", "LOSS"):
+            continue
+        is_synth = bool(r.closed_at and SEED_TS in r.closed_at)
+        bs = bs_map.get(str(r.signal_id))
+        interval = None
+        if bs and bs.notes:
+            import re
+            m = re.search(r'\[([0-9]+[hmHMd])\]', bs.notes or "")
+            interval = m.group(1) if m else None
+        resolved.append({
+            "symbol":     r.symbol,
+            "direction":  r.direction,
+            "outcome":    r.outcome,
+            "confidence": float(r.confidence or 0),
+            "interval":   interval,
+            "asset_class": getattr(bs, "asset_class", "crypto") if bs else "crypto",
+            "is_synthetic": is_synth,
+        })
+
+    def _bucket_conf(c):
+        if c >= 80: return "80-100"
+        if c >= 70: return "70-79"
+        if c >= 60: return "60-69"
+        return "<60"
+
+    def _win_rate(items):
+        w = sum(1 for x in items if x["outcome"]=="WIN")
+        return round(w/len(items), 4) if items else None
+
+    # By asset class
+    from collections import defaultdict
+    by_class = defaultdict(list)
+    by_tf    = defaultdict(list)
+    by_conf  = defaultdict(list)
+    by_sym   = defaultdict(list)
+
+    for x in resolved:
+        by_class[x["asset_class"]].append(x)
+        if x["interval"]: by_tf[x["interval"]].append(x)
+        by_conf[_bucket_conf(x["confidence"])].append(x)
+        by_sym[x["symbol"]].append(x)
+
+    return JSONResponse(content={
+        "total_resolved": len(resolved),
+        "synthetic_count": sum(1 for x in resolved if x["is_synthetic"]),
+        "real_count": sum(1 for x in resolved if not x["is_synthetic"]),
+        "by_asset_class": {k: {"count": len(v), "win_rate": _win_rate(v)} for k,v in by_class.items()},
+        "by_timeframe":   {k: {"count": len(v), "win_rate": _win_rate(v)} for k,v in by_tf.items()},
+        "by_confidence":  {k: {"count": len(v), "win_rate": _win_rate(v)} for k,v in sorted(by_conf.items())},
+        "by_symbol":      {k: {"count": len(v), "win_rate": _win_rate(v)}
+                          for k,v in sorted(by_sym.items(), key=lambda x: -len(x[1]))[:15]},
+    })
+
+
 @app.post("/ml/seed")
 def ml_seed():
     """Trigger synthetic seeding from broadcast_signals then retrain."""
@@ -1088,6 +1333,163 @@ def trigger_trade_check():
     """Manually trigger one trade monitor check cycle."""
     events = check_trades()
     return JSONResponse(content={"events": events, "count": len(events)})
+
+
+@app.get("/monitor/live-pnl")
+def monitor_live_pnl():
+    """
+    Fetch current prices for all ACTIVE monitored trades and compute
+    unrealised P&L% for each. Powers the live P&L column in the dashboard.
+    Returns list of {monitor_id, signal_id, symbol, direction,
+                     entry_price, current_price, unrealised_pnl_pct,
+                     sl, tp1, tp2, tp3, status}.
+    """
+    import httpx as _httpx
+    trades = list_active_trades()  # already imported at top
+    result = []
+
+    for t in trades:
+        sym       = t.get("symbol", "")
+        direction = (t.get("direction") or "BUY").upper()
+        entry     = float(t.get("entry_price") or 0)
+        current_price = None
+
+        # ── Crypto: Binance REST ──────────────────────────────────────────────
+        if sym.endswith("USDT") or sym.endswith("BTC") or sym.endswith("ETH"):
+            try:
+                r = _httpx.get(
+                    f"https://api.binance.com/api/v3/ticker/price?symbol={sym.upper()}",
+                    timeout=4,
+                )
+                if r.status_code == 200:
+                    current_price = float(r.json().get("price", 0))
+            except Exception:
+                pass
+
+        # ── Non-crypto: yfinance ──────────────────────────────────────────────
+        if current_price is None and _yf_available:
+            try:
+                from .data_providers.yfinance_provider import TICKER_MAP as _TM
+                ticker = _TM.get(sym.upper())
+                if ticker:
+                    import yfinance as _yf
+                    raw = _yf.download(ticker, period="1d", interval="5m",
+                                       auto_adjust=True, progress=False)
+                    if raw is not None and not raw.empty:
+                        if hasattr(raw.columns, "get_level_values"):
+                            raw.columns = raw.columns.get_level_values(0)
+                        current_price = float(raw["Close"].iloc[-1])
+            except Exception:
+                pass
+
+        unrealised_pnl_pct = None
+        if entry and current_price:
+            if direction in ("BUY", "LONG"):
+                unrealised_pnl_pct = round((current_price - entry) / entry * 100, 3)
+            else:
+                unrealised_pnl_pct = round((entry - current_price) / entry * 100, 3)
+
+        result.append({
+            "monitor_id":           t.get("id"),
+            "signal_id":            t.get("signal_id"),
+            "symbol":               sym,
+            "direction":            direction,
+            "entry_price":          entry,
+            "current_price":        current_price,
+            "unrealised_pnl_pct":   unrealised_pnl_pct,
+            "sl":                   t.get("sl"),
+            "tp1":                  t.get("tp1"),
+            "tp2":                  t.get("tp2"),
+            "tp3":                  t.get("tp3"),
+            "status":               t.get("status"),
+            "started_at":           t.get("started_at"),
+        })
+
+    return JSONResponse(content=result)
+
+
+@app.get("/signals/equity-curve")
+def signals_equity_curve():
+    """
+    Returns chronological P&L data points for the equity curve chart.
+    Only returns resolved (WIN/LOSS) real outcomes (non-synthetic).
+    """
+    from .storage import signal_outcomes_table, ENGINE
+    from .signal_dispatch import broadcast_signals_table
+    from sqlalchemy.sql import select
+
+    SEED_TS = "2026-03-31T22:52:08"
+
+    with ENGINE.connect() as conn:
+        outcomes = conn.execute(
+            select(signal_outcomes_table)
+            .order_by(signal_outcomes_table.c.id.asc())
+        ).fetchall()
+        bs_rows  = conn.execute(select(broadcast_signals_table)).fetchall()
+
+    bs_map = {str(r.id): r for r in bs_rows}
+
+    from .trade_monitor import monitored_trades_table
+    with ENGINE.connect() as conn:
+        try:
+            from sqlalchemy.sql import text as _text
+            mon_rows = conn.execute(_text("SELECT * FROM monitored_trades")).fetchall()
+            mon_map  = {str(m.signal_id): dict(m._mapping) for m in mon_rows}
+        except Exception:
+            mon_map = {}
+
+    points = []
+    cumulative = 0.0
+
+    for r in outcomes:
+        if r.outcome not in ("WIN", "LOSS"):
+            continue
+        is_synth = bool(r.closed_at and SEED_TS in r.closed_at)
+        if is_synth:
+            continue  # equity curve only shows real trades
+
+        entry = float(r.entry_price or 0)
+        sl    = float(r.sl_price or 0)
+        tp    = float(r.tp_price or 0)
+        mon   = mon_map.get(str(r.signal_id))
+
+        exit_price = None
+        if mon:
+            st = mon.get("status", "")
+            if st == "SL_HIT":   exit_price = mon.get("sl")
+            elif st == "TP3_HIT": exit_price = mon.get("tp3")
+            elif st == "TP2_HIT": exit_price = mon.get("tp2")
+            elif st == "TP1_HIT": exit_price = mon.get("tp1")
+        if exit_price is None:
+            if r.outcome == "WIN" and tp:   exit_price = tp
+            elif r.outcome == "LOSS" and sl: exit_price = sl
+
+        pnl_pct = None
+        if entry and exit_price:
+            direction = (r.direction or "BUY").upper()
+            if direction in ("BUY", "LONG"):
+                pnl_pct = round((exit_price - entry) / entry * 100, 3)
+            else:
+                pnl_pct = round((entry - exit_price) / entry * 100, 3)
+
+        if pnl_pct is None:
+            pnl_pct = 1.0 if r.outcome == "WIN" else -1.0  # fallback estimate
+
+        cumulative = round(cumulative + pnl_pct, 3)
+        bs = bs_map.get(str(r.signal_id))
+
+        points.append({
+            "ts":          r.closed_at or r.opened_at or "",
+            "symbol":      r.symbol,
+            "direction":   r.direction,
+            "outcome":     r.outcome,
+            "pnl_pct":     pnl_pct,
+            "cumulative":  cumulative,
+            "confidence":  float(r.confidence or 0),
+            "asset_class": getattr(bs, "asset_class", "crypto") if bs else "crypto",
+        })
+
+    return JSONResponse(content={"points": points, "final_pnl": cumulative})
 
 
 # ── Email subscriber add ───────────────────────────────────────────────────────

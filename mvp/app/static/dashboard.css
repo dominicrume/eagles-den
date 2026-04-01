@@ -544,3 +544,134 @@
   vertical-align: middle;
   margin-left: 4px;
 }
+
+/* ── History filter bar ─────────────────────────────────────────────────── */
+.hist-filter-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ── Small select (filter dropdowns) ────────────────────────────────────── */
+.sel-sm {
+  width: auto;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ── Signal DNA card ─────────────────────────────────────────────────────── */
+.dna-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.dna-card.dna-win  { border-left: 3px solid var(--green); }
+.dna-card.dna-loss { border-left: 3px solid var(--red); }
+.dna-card.dna-pend { border-left: 3px solid var(--amber); }
+
+.dna-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.dna-sym { font-size: 16px; font-weight: 800; }
+.dna-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+.dna-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.dna-lv { text-align: center; }
+.dna-lv-label {
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+.dna-lv-val {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.dna-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 8px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dna-pnl-pos { color: var(--green); font-weight: 700; }
+.dna-pnl-neg { color: var(--red); font-weight: 700; }
+.dna-synth   { color: var(--amber); font-size: 10px; }
+.dna-notes {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ── Performance page ─────────────────────────────────────────────────────── */
+.equity-wrap {
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 8px 0 0;
+  overflow: hidden;
+}
+.equity-bar {
+  flex: 1;
+  min-width: 6px;
+  border-radius: 2px 2px 0 0;
+  transition: opacity .15s;
+  cursor: default;
+}
+.equity-bar:hover { opacity: .75; }
+
+.perf-table td { vertical-align: middle; }
+.perf-wr-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--green);
+  margin-top: 3px;
+}
+
+/* ── Live P&L in trade monitor ───────────────────────────────────────────── */
+.pnl-pos { color: var(--green); font-weight: 700; }
+.pnl-neg { color: var(--red); font-weight: 700; }
+.pnl-neutral { color: var(--muted); }
+.live-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  background: #22c55e22;
+  color: var(--green);
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+/* ── Regime badge ────────────────────────────────────────────────────────── */
+.regime-trending  { color: var(--green); font-weight: 700; }
+.regime-breakout  { color: var(--cyan);  font-weight: 700; }
+.regime-ranging   { color: var(--amber); font-weight: 700; }
+.regime-volatile  { color: var(--red);   font-weight: 700; }
+.regime-unknown   { color: var(--muted); }

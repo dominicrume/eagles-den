@@ -101,10 +101,15 @@ def _build_signal_payload(
     )[:300]
 
     indicators = analysis.get("indicators_snapshot", {})
+    # Pull regime + calendar context if available
+    regime_tag = consensus.get("regime", "")
+    catalyst   = consensus.get("catalyst", "")
+    risk_level = consensus.get("risk_level", "")
     notes = (
         f"Auto-scan {interval} | {active} LLMs agree ({agreement}%) | "
-        f"RSI={indicators.get('rsi','?')} MA={indicators.get('ma_bias','?')} | "
-        f"{llm_summary}"
+        f"RSI={indicators.get('rsi','?')} MA={indicators.get('ma_bias','?')} "
+        f"Regime={regime_tag} Risk={risk_level} | "
+        f"Catalyst: {catalyst[:80] if catalyst else 'n/a'} | {llm_summary}"
     )
 
     return {
@@ -177,6 +182,16 @@ def scan_once(run_llm: bool = True) -> list[dict]:
                     logger.debug(f"[scanner] {symbol}/{interval} SELL blocked — RSI={rsi:.1f} oversold")
                     continue
 
+            # Filter 3: Economic calendar block — suppress during macro events
+            try:
+                from .economic_calendar import is_blocked_by_calendar
+                cal_blocked, cal_reason = is_blocked_by_calendar(symbol)
+                if cal_blocked:
+                    logger.info(f"[scanner] {symbol}/{interval} CALENDAR BLOCKED — {cal_reason}")
+                    continue
+            except Exception as cal_exc:
+                logger.debug(f"[scanner] Calendar check skipped: {cal_exc}")
+
             # ── Step 2: LLM consensus (optional) ──────────────────────────────
             combined_conf = tech_conf
             combined_dir  = tech_dir
@@ -218,7 +233,26 @@ def scan_once(run_llm: bool = True) -> list[dict]:
             if combined_conf < COMBINED_THRESHOLD or combined_dir == "HOLD":
                 continue
 
-            # ── Step 3: Build & broadcast signal ──────────────────────────────
+            # ── Step 3: Regime detection ───────────────────────────────────────
+            regime_info = {"regime": "UNKNOWN"}
+            try:
+                from .regime_detector import detect_regime, apply_regime_adjustment
+                raw_df = tech.get("_df")  # crypto_engine may not expose df; safe fallback
+                if raw_df is not None and len(raw_df) >= 30:
+                    regime_info = detect_regime(raw_df)
+                    combined_conf, vol_blocked, regime_note = apply_regime_adjustment(
+                        regime_info, combined_conf, combined_dir
+                    )
+                    if vol_blocked:
+                        logger.info(f"[scanner] {symbol}/{interval} VOLATILE BLOCKED — {regime_note}")
+                        continue
+                    if combined_conf < COMBINED_THRESHOLD:
+                        logger.debug(f"[scanner] {symbol}/{interval} post-regime conf {combined_conf:.1f}% too low")
+                        continue
+            except Exception as re_exc:
+                logger.debug(f"[scanner] Regime detect skipped: {re_exc}")
+
+            # ── Step 4: Build & broadcast signal ──────────────────────────────
             payload = _build_signal_payload(
                 symbol, interval, tech, llm_result, combined_dir, combined_conf
             )
