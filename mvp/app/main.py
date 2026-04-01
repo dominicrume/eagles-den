@@ -9,7 +9,7 @@ except ImportError:
     pass
 
 from fastapi import FastAPI, Body, Request
-from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -235,10 +235,17 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def index():
+    # Root always serves the Eagles Den command centre
+    return RedirectResponse(url="/dashboard", status_code=302)
+
+
+@app.get("/adam", response_class=HTMLResponse)
+def adam_frontend():
+    """Legacy ADAM FX public-facing frontend — accessible at /adam."""
     path = _static_dir / "index.html"
     if path.exists():
         return HTMLResponse(content=path.read_text(), status_code=200)
-    return HTMLResponse(content="<h1>Eagles Den</h1>", status_code=404)
+    return RedirectResponse(url="/dashboard", status_code=302)
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
