@@ -35,8 +35,8 @@ PLANS: dict[str, dict] = {
     "BASIC": {
         "tier":      "BASIC",
         "label":     "BASIC",
-        "naira":     15_000,
-        "kobo":      1_500_000,   # Paystack uses kobo (1 NGN = 100 kobo)
+        "usd":       10,
+        "cents":     1_000,        # Paystack USD uses cents (1 USD = 100 cents)
         "months":    1,
         "desc":      "Perfect for getting started",
         "features":  ["Real-time signals", "Telegram delivery", "1h & 4h analysis"],
@@ -44,8 +44,8 @@ PLANS: dict[str, dict] = {
     "PRO": {
         "tier":      "PRO",
         "label":     "PRO",
-        "naira":     35_000,
-        "kobo":      3_500_000,
+        "usd":       25,
+        "cents":     2_500,
         "months":    1,
         "desc":      "Most popular — full suite",
         "features":  ["Everything in BASIC", "5-LLM consensus", "Risk/reward levels", "3 Take-profit targets"],
@@ -53,8 +53,8 @@ PLANS: dict[str, dict] = {
     "VIP": {
         "tier":      "VIP",
         "label":     "VIP",
-        "naira":     75_000,
-        "kobo":      7_500_000,
+        "usd":       50,
+        "cents":     5_000,
         "months":    1,
         "desc":      "Maximum edge",
         "features":  ["Everything in PRO", "AI win probability", "Sentiment analysis", "Priority alerts", "VIP group access"],
@@ -62,10 +62,10 @@ PLANS: dict[str, dict] = {
     "ANNUAL": {
         "tier":      "VIP",   # ANNUAL = VIP tier access
         "label":     "ANNUAL",
-        "naira":     350_000,
-        "kobo":      35_000_000,
+        "usd":       250,
+        "cents":     25_000,
         "months":    12,
-        "desc":      "Best value — save ₦550,000",
+        "desc":      "Best value — save $350",
         "features":  ["Full VIP for 12 months", "Biggest saving", "Priority support", "All future features"],
     },
 }
@@ -98,8 +98,8 @@ def initialize_transaction(
 
     payload = {
         "email":        email,
-        "amount":       p["kobo"],
-        "currency":     "NGN",
+        "amount":       p["cents"],
+        "currency":     "USD",
         "callback_url": callback_url,
         "metadata": {
             "name":       name,

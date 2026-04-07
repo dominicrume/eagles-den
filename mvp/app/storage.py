@@ -1,17 +1,34 @@
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import Table, Column, Integer, String, Float, LargeBinary, Text, MetaData, create_engine
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.sql import select
 
 from .secrets import encrypt_secret, decrypt_secret
 
 ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = ROOT / "data" / "bfx.sqlite"
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-ENGINE = create_engine(f"sqlite:///{DB_PATH}", future=True)
+
+# ── Database engine ────────────────────────────────────────────────────────────
+# Production: DATABASE_URL set via Secret Manager → Cloud SQL PostgreSQL
+# Local dev:  falls back to SQLite
+_DATABASE_URL = os.getenv("DATABASE_URL")
+if _DATABASE_URL:
+    # psycopg2 requires postgresql:// scheme
+    if _DATABASE_URL.startswith("postgres://"):
+        _DATABASE_URL = _DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    ENGINE = create_engine(_DATABASE_URL, future=True, pool_pre_ping=True)
+    from sqlalchemy.dialects.postgresql import insert as _upsert_insert
+else:
+    DB_PATH = ROOT / "data" / "bfx.sqlite"
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ENGINE = create_engine(f"sqlite:///{DB_PATH}", future=True)
+    from sqlalchemy.dialects.sqlite import insert as _upsert_insert  # type: ignore[no-redef]
+
 METADATA = MetaData()
+
+# Export the right insert dialect for upserts (used by this module and signal_dispatch)
+sqlite_insert = _upsert_insert  # legacy alias kept so signal_dispatch import works
 
 users_table = Table(
     "users",

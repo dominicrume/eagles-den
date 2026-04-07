@@ -124,7 +124,7 @@ footer strong{color:var(--sub)}
     <div class="plan-card" data-plan="BASIC" onclick="selectPlan(this)">
       <div class="plan-badge">STARTER</div>
       <div class="plan-name">BASIC</div>
-      <div class="plan-price"><sub>₦</sub>15,000</div>
+      <div class="plan-price"><sub>$</sub>10</div>
       <div class="plan-period">per month</div>
       <div class="plan-desc">Perfect for getting started with real signals.</div>
       <ul class="plan-features">
@@ -138,7 +138,7 @@ footer strong{color:var(--sub)}
     <div class="plan-card popular" data-plan="PRO" onclick="selectPlan(this)">
       <div class="plan-badge">PROFESSIONAL</div>
       <div class="plan-name">PRO</div>
-      <div class="plan-price"><sub>₦</sub>35,000</div>
+      <div class="plan-price"><sub>$</sub>25</div>
       <div class="plan-period">per month</div>
       <div class="plan-desc">Full suite — most popular among active traders.</div>
       <ul class="plan-features">
@@ -153,7 +153,7 @@ footer strong{color:var(--sub)}
     <div class="plan-card" data-plan="VIP" onclick="selectPlan(this)">
       <div class="plan-badge">ELITE</div>
       <div class="plan-name">VIP</div>
-      <div class="plan-price"><sub>₦</sub>75,000</div>
+      <div class="plan-price"><sub>$</sub>50</div>
       <div class="plan-period">per month</div>
       <div class="plan-desc">Maximum edge — for serious traders only.</div>
       <ul class="plan-features">
@@ -166,11 +166,11 @@ footer strong{color:var(--sub)}
     </div>
 
     <div class="plan-card plan-annual" data-plan="ANNUAL" onclick="selectPlan(this)">
-      <div class="plan-badge">BEST VALUE <span class="save-badge">SAVE ₦550k</span></div>
+      <div class="plan-badge">BEST VALUE <span class="save-badge">SAVE $350</span></div>
       <div class="plan-name">ANNUAL</div>
-      <div class="plan-price"><sub>₦</sub>350,000</div>
+      <div class="plan-price"><sub>$</sub>250</div>
       <div class="plan-period">per year — full VIP access</div>
-      <div class="plan-desc">12 months of VIP for the price of 4.7 months.</div>
+      <div class="plan-desc">12 months of VIP for the price of 5 months.</div>
       <ul class="plan-features">
         <li>Full VIP for 12 months</li>
         <li>Biggest saving possible</li>
@@ -265,10 +265,10 @@ footer strong{color:var(--sub)}
 <script>
 let selectedPlan = null;
 const PLANS = {
-  BASIC:  {label:'BASIC',  naira:'₦15,000', period:'/ month'},
-  PRO:    {label:'PRO',    naira:'₦35,000', period:'/ month'},
-  VIP:    {label:'VIP',    naira:'₦75,000', period:'/ month'},
-  ANNUAL: {label:'ANNUAL', naira:'₦350,000', period:'/ year'},
+  BASIC:  {label:'BASIC',  naira:'$10',  period:'/ month'},
+  PRO:    {label:'PRO',    naira:'$25',  period:'/ month'},
+  VIP:    {label:'VIP',    naira:'$50',  period:'/ month'},
+  ANNUAL: {label:'ANNUAL', naira:'$250', period:'/ year'},
 };
 
 function selectPlan(el) {

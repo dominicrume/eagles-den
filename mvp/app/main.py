@@ -235,7 +235,10 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    # Root always serves the Eagles Den command centre
+    # Public landing page — marketing, signals feed, and subscription
+    path = _static_dir / "landing.html"
+    if path.exists():
+        return HTMLResponse(content=path.read_text(), status_code=200)
     return RedirectResponse(url="/dashboard", status_code=302)
 
 

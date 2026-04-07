@@ -296,6 +296,52 @@
     }
     .refresh-btn:hover { background: var(--s3); }
 
+    /* ── Subscribe CTA ─────────────────────────────────────── */
+    #subscribe-cta { margin-top: 8px; }
+    .subscribe-tiers {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+      margin: 20px 0 24px;
+    }
+    .sub-tier {
+      position: relative; background: var(--s2); border: 1px solid var(--border2);
+      border-radius: var(--r); padding: 18px 16px 16px; text-align: center;
+      transition: border-color 0.2s;
+    }
+    .sub-tier:hover { border-color: var(--blue); }
+    .sub-tier.featured {
+      border-color: var(--blue); background: var(--blue-bg);
+    }
+    .sub-tier-badge {
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+      background: var(--blue); color: #fff; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+    }
+    .sub-tier-name {
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--sub); margin-bottom: 6px;
+    }
+    .sub-tier.featured .sub-tier-name { color: var(--blue); }
+    .sub-tier-price {
+      font-size: 22px; font-weight: 700; color: var(--white); margin-bottom: 8px;
+    }
+    .sub-tier-desc {
+      font-size: 12px; color: var(--muted); line-height: 1.5;
+    }
+    .subscribe-actions {
+      display: flex; gap: 12px; flex-wrap: wrap;
+    }
+    .subscribe-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 22px; border-radius: var(--r-sm); font-size: 13px;
+      font-weight: 600; text-decoration: none; transition: opacity 0.2s;
+      background: var(--s2); border: 1px solid var(--border2); color: var(--text);
+    }
+    .subscribe-btn:hover { opacity: 0.8; }
+    .subscribe-btn.primary {
+      background: var(--blue); border-color: var(--blue); color: #fff;
+    }
+
     /* ── Responsive ─────────────────────────────────────────── */
     @media (max-width: 680px) {
       .price-grid, .risk-grid, .fib-grid { grid-template-columns: 1fr 1fr; }
@@ -303,6 +349,7 @@
       .breakdown-row  { grid-template-columns: 100px 1fr 44px; gap: 10px; }
       .direction-value { font-size: 44px; }
       .stats-bar { grid-template-columns: 1fr 1fr; }
+      .subscribe-tiers { grid-template-columns: 1fr; }
     }
     @media (max-width: 420px) {
       .price-grid, .fib-grid, .stats-bar { grid-template-columns: 1fr; }
@@ -654,12 +701,48 @@
     </div>
   </div>
 
+  <!-- ── Subscribe CTA ───────────────────────────────────────── -->
+  <div class="section-label">Get Signals Delivered</div>
+  <div class="card" id="subscribe-cta">
+    <div class="card-title">Receive Signals on Telegram &amp; WhatsApp</div>
+    <div class="card-subtitle">
+      Eagles Den auto-fires signals directly to your phone the moment confidence clears 68%
+      and 5 AI models agree. No screen-watching needed. Free tier available.
+    </div>
+    <div class="subscribe-tiers">
+      <div class="sub-tier">
+        <div class="sub-tier-name">FREE</div>
+        <div class="sub-tier-price">£0 / mo</div>
+        <div class="sub-tier-desc">Signals with 2-hour delay · Telegram</div>
+      </div>
+      <div class="sub-tier featured">
+        <div class="sub-tier-badge">Most Popular</div>
+        <div class="sub-tier-name">PRO</div>
+        <div class="sub-tier-price">£25 / mo</div>
+        <div class="sub-tier-desc">Instant signals · All pairs · Telegram + WhatsApp</div>
+      </div>
+      <div class="sub-tier">
+        <div class="sub-tier-name">VIP</div>
+        <div class="sub-tier-price">£50 / mo</div>
+        <div class="sub-tier-desc">Instant · Priority · Dedicated support</div>
+      </div>
+    </div>
+    <div class="subscribe-actions">
+      <a class="subscribe-btn primary" href="https://t.me/RumedominicBot" target="_blank" rel="noopener noreferrer">
+        ✈️ Start Free on Telegram
+      </a>
+      <a class="subscribe-btn" href="/subscribe" target="_blank" rel="noopener noreferrer">
+        View All Plans →
+      </a>
+    </div>
+  </div>
+
   <!-- ── Footer ──────────────────────────────────────────────── -->
   <div class="refresh-bar">
     <div class="refresh-info">
       Next scan in <strong><span id="countdown">30</span>s</strong>
-      &nbsp;·&nbsp; <span id="footer-pair">GBP/USD</span> · 1H · Engine v0.3
-      &nbsp;·&nbsp; <span id="footer-mode">Sample</span> mode
+      &nbsp;·&nbsp; <span id="footer-pair">GBP/USD</span> · 1H · Engine v2.0
+      &nbsp;·&nbsp; <span id="footer-mode">Live</span> mode
     </div>
     <button type="button" class="refresh-btn" onclick="triggerRefresh()">↻ Scan now</button>
   </div>
@@ -668,8 +751,6 @@
 
 <script>
 // ── Config ────────────────────────────────────────────────────────────────────
-const DEMO_USER   = { user_id: 'demo_user', password: 'adamfx_demo_2024!' };
-const DEMO_BROKER = { provider: 'mock', api_key: 'auto-demo' };
 const ACCOUNT_EQ  = 10_000;
 const REFRESH_SEC = 30;
 
@@ -678,10 +759,8 @@ const MAXES = { smc_ob:20, bos:15, fib:15, liq_sweep:10, fvg:10, sr:10, price_ac
 const FIB_NAMES = { '0.382':'38.2% — Golden Ratio Entry', '0.5':'50% — Midpoint', '0.618':'61.8% — Golden Ratio', '0.786':'78.6% — Deep Retracement' };
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let token       = localStorage.getItem('adamfx_token') || '';
 let timerID, countdownID;
 let currentPair = 'GBPUSD';
-let isLive      = false;
 
 // ── DOM ───────────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -880,42 +959,94 @@ function renderExec(exec) {
 // ── Stats ─────────────────────────────────────────────────────────────────────
 async function loadStats() {
   try {
-    const r = await fetch('/signals/stats?last_n=50');
+    const r = await fetch('/ml/stats');
     if (!r.ok) return;
-    const s = await r.json();
+    const d = await r.json();
+    const s = d.stats || {};
     $('stat-total').textContent = s.total ?? '—';
-    if (s.win_rate != null) {
-      const pct = (s.win_rate * 100).toFixed(0) + '%';
+    const wins = s.wins || 0, losses = s.losses || 0, pending = s.pending || 0;
+    if (wins + losses > 0) {
+      const pct = (wins / (wins + losses) * 100).toFixed(0) + '%';
       $('stat-winrate').textContent     = pct;
-      $('stat-winrate-sub').textContent = `${s.wins}W / ${s.losses}L · ${s.pending} pending`;
+      $('stat-winrate-sub').textContent = `${wins}W / ${losses}L · ${pending} pending`;
     } else {
       $('stat-winrate').textContent     = '—';
-      $('stat-winrate-sub').textContent = 'No resolved signals yet';
+      $('stat-winrate-sub').textContent = 'Building track record…';
     }
   } catch {}
 }
 
-// ── API ───────────────────────────────────────────────────────────────────────
-async function api(path, opts = {}) {
-  opts.headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
-  try {
-    const r = await fetch(path, opts);
-    return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
-  } catch (e) {
-    return { ok: false, status: 0, body: {} };
-  }
-}
+// ── Map new API response → format renderSignal() expects ─────────────────────
+function mapSignal(result) {
+  if (!result || (!result.analysis && !result.signal)) return null;
+  const a   = result.analysis || {};
+  const s   = result.signal   || {};
+  const snap = a.indicators_snapshot || {};
+  const bk  = a.breakdown || {};
 
-async function ensureAuth() {
-  await api('/auth/register', { method:'POST', body: JSON.stringify(DEMO_USER) });
-  const r = await api('/auth/login',    { method:'POST', body: JSON.stringify(DEMO_USER) });
-  if (r.body?.access_token) {
-    token = r.body.access_token;
-    localStorage.setItem('adamfx_token', token);
+  // Direction: BUY→LONG, SELL→SHORT
+  const rawDir  = (s.direction || a.direction || '').toUpperCase();
+  const dir = rawDir === 'BUY' ? 'LONG' : rawDir === 'SELL' ? 'SHORT' : null;
+  const conf = a.confidence || s.confidence || 0;
+
+  // Map breakdown keys to what renderSignal MAXES expects
+  const smcBk  = bk.smc || {};
+  const cbk = {
+    smc_ob:       smcBk.order_block_score || 0,
+    bos:          smcBk.bos_score         || 0,
+    fib:          bk.fibonacci_score      || 0,
+    liq_sweep:    smcBk.sweep_score       || 0,
+    fvg:          bk.fvg_score            || 0,
+    sr:           bk.sr_score             || 0,
+    price_action: bk.price_action_score   || 0,
+    ma:           bk.ma_score             || 0,
+    rsi:          bk.rsi_score            || 0,
+  };
+
+  // Build human-readable reasons from indicators snapshot
+  const reasons = [];
+  if (snap.macd_cross && snap.macd_cross !== 'none') reasons.push(`MACD ${snap.macd_cross.replace('_',' ')}`);
+  if (snap.ma_bias && snap.ma_bias !== 'mixed')       reasons.push(`MA stack ${snap.ma_bias}`);
+  if (snap.fvg_type && snap.fvg_type !== 'none')      reasons.push(`${snap.fvg_type} FVG`);
+  if (snap.smc_bos)                                   reasons.push('Break of Structure');
+  if (snap.near_sr)                                   reasons.push('Near key S/R level');
+  if (snap.fib_conf)                                  reasons.push('Fibonacci confluence');
+  if (snap.vol_spike)                                 reasons.push('Volume spike');
+
+  // Position sizing — 1% risk model
+  const entry   = s.entry_price || a.price || 0;
+  const sl      = s.stop_loss || 0;
+  const riskAmt = ACCOUNT_EQ * 0.01;  // 1% of account
+  const riskPts = entry && sl ? Math.abs(entry - sl) : 0;
+  const isCrypto = /BTC|ETH|SOL|XRP/.test(a.symbol || currentPair);
+  let lots = 0;
+  if (riskPts > 0) {
+    if (isCrypto) {
+      lots = parseFloat((riskAmt / riskPts).toFixed(4));
+    } else {
+      const isJPY = /JPY/.test(a.symbol || currentPair);
+      const pipSize = isJPY ? 0.01 : 0.0001;
+      const pipVal  = 10;  // approx £10/pip/lot for GBP pairs
+      lots = parseFloat((riskAmt / (riskPts / pipSize * pipVal)).toFixed(2));
+    }
   }
-  await api('/auth/set_flags',    { method:'POST', body: JSON.stringify({ subscribed:true, execution_enabled:true }) });
-  await api('/brokers/register',  { method:'POST', body: JSON.stringify(DEMO_BROKER) });
+
+  return {
+    direction:            dir,
+    confidence_score:     conf,
+    confidence_breakdown: cbk,
+    signal_reasons:       reasons,
+    entry_price:          entry,
+    sl_price:             s.stop_loss,
+    tp_prices:            [s.take_profit_1, s.take_profit_2, s.take_profit_3].filter(Boolean),
+    risk_dollars:         riskAmt,
+    position_size_lots:   lots,
+    smc_zone:             snap.smc_zone,
+    timestamp_utc:        s.timestamp_utc,
+    symbol:               a.symbol || currentPair,
+    fib_levels:           {},  // simplified — fib levels not returned in this format
+    atr:                  s.atr,
+  };
 }
 
 // ── Pair change ───────────────────────────────────────────────────────────────
@@ -929,39 +1060,19 @@ function onPairChange() {
 async function runCycle() {
   setStatus('Scanning…', 'run');
   showScanning();
-
-  // Pick mode: live (yfinance) if token + subscribed, else sample
-  const mode    = (token && isLive) ? 'live' : 'sample';
-  const sym     = (mode === 'live') ? currentPair : 'EURUSD';   // sample only has EURUSD CSV
-  $('footer-mode').textContent = mode === 'live' ? 'Live' : 'Sample';
+  $('footer-mode').textContent = 'Live';
 
   try {
-    const resp = await api('/signals/run', {
-      method: 'POST',
-      body: JSON.stringify({
-        symbol:         sym,
-        timeframe:      '1H',
-        account_equity: ACCOUNT_EQ,
-        mode,
-        demo_force:     true,
-      }),
-    });
+    const r = await fetch(`/analyze/universal/${currentPair}?interval=1h&min_confidence=0`);
+    if (!r.ok) { setStatus('Server error', 'err'); showSignal(); return; }
+    const result = await r.json();
 
-    if (!resp.ok) { setStatus('Server error', 'err'); showSignal(); return; }
+    if (result.error) { setStatus('Server error', 'err'); showSignal(); return; }
 
-    renderSignal(resp.body?.signal);
-    setStatus(mode === 'live' ? 'Live ✓' : 'Sample ✓', 'ok');
+    const sig = mapSignal(result);
+    renderSignal(sig);
+    setStatus('Live ✓', 'ok');
     loadStats();
-
-    // Try to upgrade to live mode after auth
-    ensureAuth().then(() => {
-      isLive = true;
-      if (resp.body?.signal?.id) {
-        api('/execute/latest', { method: 'POST' }).then(e => {
-          if (e.ok) renderExec(e.body?.execution);
-        }).catch(() => {});
-      }
-    }).catch(() => {});
 
   } catch (e) {
     setStatus('Error', 'err');

@@ -10,10 +10,9 @@ Tables (SQLite via SQLAlchemy, same ENGINE/METADATA as storage.py):
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import Column, Float, Integer, String, Table, Text
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.sql import select
 
-from .storage import ENGINE, METADATA
+from .storage import ENGINE, METADATA, sqlite_insert  # sqlite_insert is dialect-aware
 
 # ── Tables ─────────────────────────────────────────────────────────────────────
 
@@ -68,39 +67,6 @@ delivery_queue_table = Table(
 )
 
 METADATA.create_all(ENGINE)
-
-# ── Schema migration (adds new columns to existing SQLite databases) ───────────
-_BROADCAST_COLS = [
-    ("confidence",    "FLOAT DEFAULT 0"),
-    ("take_profit_1", "FLOAT"),
-    ("take_profit_2", "FLOAT"),
-    ("take_profit_3", "FLOAT"),
-    ("asset_class",   "TEXT DEFAULT 'crypto'"),
-]
-_SUBSCRIBER_COLS = [
-    ("phone",          "TEXT"),
-    ("telegram_id",    "TEXT"),
-    ("payment_status", "TEXT DEFAULT 'FREE'"),
-    ("monthly_rate",   "FLOAT DEFAULT 0"),
-    ("expires_at",     "TEXT"),
-    ("joined_at",      "TEXT DEFAULT ''"),
-    ("notes",          "TEXT"),
-]
-with ENGINE.begin() as _conn:
-    for _col, _typ in _BROADCAST_COLS:
-        try:
-            _conn.execute(__import__("sqlalchemy").text(
-                f"ALTER TABLE broadcast_signals ADD COLUMN {_col} {_typ}"
-            ))
-        except Exception:
-            pass
-    for _col, _typ in _SUBSCRIBER_COLS:
-        try:
-            _conn.execute(__import__("sqlalchemy").text(
-                f"ALTER TABLE subscribers ADD COLUMN {_col} {_typ}"
-            ))
-        except Exception:
-            pass
 
 
 # ── Broadcast Signals ──────────────────────────────────────────────────────────
@@ -237,9 +203,9 @@ def record_signal_outcome(signal_id: int, outcome: str):
 
 TIER_RATES: dict[str, float] = {
     "FREE":   0.0,
-    "BASIC":  15_000.0,   # ₦15,000/month
-    "PRO":    35_000.0,   # ₦35,000/month
-    "VIP":    75_000.0,   # ₦75,000/month
+    "BASIC":  10.0,   # $10/month
+    "PRO":    25.0,   # $25/month
+    "VIP":    50.0,   # $50/month
 }
 
 # Legacy "PAID" maps to PRO
