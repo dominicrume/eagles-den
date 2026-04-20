@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "plaid": {
+      "source": "BuildGreatProducts/plaid",
+      "sourceType": "github",
+      "computedHash": "8abe9c6be6c728c612fd48772f30bdf331d8f9762441e79558a62fa63e6f1837"
+    }
+  }
+}
