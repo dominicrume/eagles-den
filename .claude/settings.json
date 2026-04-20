@@ -13,7 +13,9 @@
       "Read(//opt/**)",
       "Bash(python -m pytest tests/ -q --tb=short)",
       "Bash(python -m pytest tests/test_auth.py::TestSignalEndpoints -q --tb=long)",
-      "Bash(python -c \"from app.main import app; print\\(''App imported OK''\\)\")"
+      "Bash(python -c \"from app.main import app; print\\(''App imported OK''\\)\")",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)"
     ]
   }
 }
